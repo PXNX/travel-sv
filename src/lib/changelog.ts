@@ -20,7 +20,10 @@ export const changelog: ChangelogEntry[] = [
 		changes: [
 			'Added this changelog page so you can see what changed and when.',
 			'On desktop the navigation is a left sidebar, which frees up vertical space for your journeys.',
-			'The departure date field and the journey filters now use the app’s own calendar and dropdown controls.'
+			'The departure date field and the journey filters now use the app’s own calendar and dropdown controls.',
+			'Journey cards are real links, so you can open a trip in a new tab or copy its address.',
+			'The routes map now lists every journey next to the map and fills more of the screen.',
+			'Updated the privacy policy to match this app, and fixed sideways scrolling on small screens.'
 		]
 	},
 	{
