@@ -5,7 +5,6 @@
 	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
 	import { EmptyState, PageHeader, StatTile } from '#lib/ui';
 	import { formatDuration } from '#lib/helpers';
-	import { goto } from '$app/navigation';
 	import IconArrowBack from '~icons/material-symbols/arrow-back-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
 	import IconSearch from '~icons/material-symbols/search-rounded';
@@ -27,7 +26,7 @@
 
 <svelte:head><title>Completed Trips</title></svelte:head>
 
-<div class="travel-page">
+<div class="travel-page pb-24 lg:pb-8">
 	<PageHeader title="Completed Trips" subtitle="A read-only record of journeys you have finished.">
 		{#snippet actions()}
 			<a href="/" class="btn btn-ghost btn-sm gap-1.5">
@@ -44,7 +43,7 @@
 				description="Trips you mark as completed will be preserved here as view-only records."
 			/>
 		{:else}
-			<div class="mb-5 grid grid-cols-3 border-y border-[#172a45]/20">
+			<div class="mb-5 grid w-full grid-cols-3 border-y border-[#172a45]/20">
 				<StatTile
 					value={journeys.length}
 					label={journeys.length === 1 ? 'Trip' : 'Trips'}
@@ -90,14 +89,7 @@
 				<div class="flex flex-col gap-2.5">
 					{#each visibleJourneys as journey, i (journey.id)}
 						<div class="animate-fade-in-up" style={`animation-delay: ${i * 55}ms`}>
-							<div class="relative">
-								<JourneyCard {journey} index={i} onclick={() => goto(`/journeys/${journey.id}`)} />
-								<span
-									class="pointer-events-none absolute top-2 right-3 border border-[#2f7d58]/40 bg-[#f1f6f1] px-1.5 py-0.5 text-[9px] font-bold tracking-[0.08em] text-[#2f7d58] uppercase"
-								>
-									Completed
-								</span>
-							</div>
+							<JourneyCard {journey} index={i} href={`/journeys/${journey.id}`} />
 						</div>
 					{/each}
 				</div>
@@ -105,8 +97,13 @@
 				<div
 					class="border border-dashed border-[#172a45]/30 bg-[#fffdf7]/70 px-4 py-10 text-center"
 				>
-					<p class="travel-display text-lg text-[#172a45]">No trip matches “{search}”</p>
+					<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">
+						No trip matches “{search}”
+					</p>
 					<p class="mt-1 text-xs text-[#a45e38]">Try a different name.</p>
+					<button class="btn btn-ghost btn-sm mt-3" onclick={() => (search = '')}>
+						Clear search
+					</button>
 				</div>
 			{/if}
 		{/if}

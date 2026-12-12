@@ -43,7 +43,7 @@
 				{@render titleContent()}
 			{:else if title}
 				<h1
-					class="travel-display animate-glide-in truncate text-xl leading-tight text-[#1b2b3a] sm:text-2xl"
+					class="font-display animate-glide-in truncate text-xl leading-tight tracking-[-0.025em] text-[#1b2b3a] sm:text-2xl"
 				>
 					{title}
 				</h1>

@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>Login — Journey Planner</title>
+	<title>Login — Travel Planner</title>
 	<meta name="description" content="Sign in to plan your journeys" />
 </svelte:head>
 
@@ -18,7 +18,7 @@
 		<!-- folded map stamp -->
 		<div class="relative mx-auto mb-8 flex w-28 justify-center">
 			<span
-				class="animate-sway absolute inset-x-3 top-2 h-16 border border-[#172a45]/20 bg-[#f4eee0]"
+				class="animate-float absolute inset-x-3 top-2 h-16 border border-[#172a45]/20 bg-[#f4eee0]"
 			></span>
 			<span
 				class="relative flex h-20 w-20 -rotate-3 items-center justify-center border border-t-4 border-[#172a45]/60 border-t-[#e6a527] bg-[#fffdf7] shadow-[6px_7px_0_rgba(23,42,69,0.14)]"
@@ -28,8 +28,8 @@
 			</span>
 		</div>
 
-		<p class="travel-eyebrow">Journey planner</p>
-		<h1 class="travel-display mt-1 text-4xl leading-none text-[#172a45]">
+		<p class="paper-eyebrow">Travel planner</p>
+		<h1 class="font-display mt-1 text-4xl leading-none tracking-[-0.025em] text-[#172a45]">
 			Every route<br />has a story.
 		</h1>
 		<p class="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#172a45]/60">
@@ -71,13 +71,9 @@
 				</button>
 			{/if}
 
-			<p class="mt-5 text-[11px] text-[#172a45]/45">
+			<p class="text-base-content/70 mt-5 text-xs leading-relaxed">
 				By signing in, you agree to our
-				<a
-					href="/privacy-policy"
-					class="font-semibold text-[#a45e38] underline underline-offset-2 hover:text-[#172a45]"
-					>privacy policy</a
-				>.
+				<a href="/privacy-policy" class="link link-primary font-semibold">privacy policy</a>.
 			</p>
 		</div>
 	</div>

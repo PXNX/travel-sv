@@ -2,13 +2,18 @@
 	// Papier & Tinte: journey editor as a layered route sheet with ink rules and amber wayfinding.
 	import type { PageData } from './$types';
 	import type { Stop, Segment, SegmentMode } from '#lib/types';
-	import { computeDerivedArrivalTimes, formatDuration, formatDistance } from '#lib/helpers';
+	import {
+		computeDerivedArrivalTimes,
+		formatDuration,
+		formatDistance,
+		fromLocalDatetimeInput,
+		toLocalDatetimeInput
+	} from '#lib/helpers';
 	import { deserialize } from '$app/forms';
 	import { browser } from '$app/env';
 	import StopCard from '#lib/journeys/StopCard.svelte';
 	import SegmentChip from '#lib/journeys/SegmentChip.svelte';
 	import ShareModal from '#lib/journeys/ShareModal.svelte';
-	import OfflineBanner from '#lib/app/OfflineBanner.svelte';
 	import TransitDetailModal from '#lib/journeys/TransitDetailModal.svelte';
 	import Modal from '#lib/ui/Modal.svelte';
 	import { SaveStatus } from '#lib/ui';
@@ -284,9 +289,9 @@
 	}
 
 	function updateStartDatetime(e: Event) {
-		const v = (e.target as HTMLInputElement).value;
-		startDatetime = v;
-		scheduleSave({ startDatetime: v });
+		const iso = fromLocalDatetimeInput((e.target as HTMLInputElement).value) ?? '';
+		startDatetime = iso;
+		scheduleSave({ startDatetime: iso });
 		scheduleTransitRecompute();
 	}
 
@@ -542,8 +547,6 @@
 
 <svelte:head><title>{journey.title} — Journey Editor</title></svelte:head>
 
-<OfflineBanner />
-
 {#if showMap}
 	{#await import('#lib/maps/JourneyMap.svelte') then { default: JourneyMap }}
 		<JourneyMap
@@ -562,29 +565,34 @@
 				<IconArrowBack class="h-5 w-5" />
 			</button>
 			<div class="min-w-0 flex-1 border-l-2 border-[#e6a527] pl-2.5">
-				<p class="travel-eyebrow text-[9px]">Journey editor</p>
-				{#if editingTitle && !isReadOnly}
-					<input
-						class="input input-bordered input-sm w-full max-w-xs border-[#172a45]/30"
-						bind:value={titleInput}
-						onblur={saveTitle}
-						onkeydown={(e) => e.key === 'Enter' && saveTitle()}
-					/>
-				{:else if isReadOnly}
-					<p class="travel-display truncate text-lg leading-tight text-[#172a45] sm:text-xl">
-						{journey.title}
-					</p>
-				{:else}
-					<button
-						class="travel-display block max-w-full truncate text-left text-lg leading-tight text-[#172a45] hover:text-[#a45e38] sm:text-xl"
-						onclick={() => (editingTitle = true)}>{journey.title}</button
-					>
-				{/if}
+				<p class="paper-eyebrow text-[9px]">Journey editor</p>
+				<h1 class="m-0 min-w-0">
+					{#if editingTitle && !isReadOnly}
+						<input
+							class="input input-sm w-full border-[#172a45]/30"
+							bind:value={titleInput}
+							onblur={saveTitle}
+							onkeydown={(e) => e.key === 'Enter' && saveTitle()}
+							aria-label="Journey title"
+						/>
+					{:else if isReadOnly}
+						<span
+							class="font-display block truncate text-lg leading-tight tracking-[-0.025em] text-[#172a45] sm:text-xl"
+						>
+							{journey.title}
+						</span>
+					{:else}
+						<button
+							class="font-display block max-w-full truncate text-left text-lg leading-tight tracking-[-0.025em] text-[#172a45] hover:text-[#a45e38] sm:text-xl"
+							onclick={() => (editingTitle = true)}>{journey.title}</button
+						>
+					{/if}
+				</h1>
 			</div>
 			<input
 				type="datetime-local"
 				class="input input-bordered input-sm border-[#172a45]/30"
-				value={startDatetime ? startDatetime.slice(0, 16) : ''}
+				value={toLocalDatetimeInput(startDatetime)}
 				onchange={updateStartDatetime}
 				disabled={isReadOnly}
 				aria-label="Journey start"
@@ -631,14 +639,14 @@
 			<SaveStatus status={saveStatus} />
 		</header>
 
-		<main class="mx-auto max-w-2xl p-4 sm:p-5">
+		<main class="mx-auto max-w-3xl p-4 sm:p-5 xl:max-w-5xl">
 			{#if isReadOnly}
 				<div
 					class="mb-4 flex items-start gap-3 border border-l-4 border-[#2f7d58]/35 border-l-[#2f7d58] bg-[#f1f6f1] px-3 py-3 text-sm text-[#245e44]"
 				>
 					<IconCheckCircle class="mt-0.5 h-5 w-5 shrink-0" />
 					<div>
-						<strong class="travel-display text-base">Completed journey</strong>
+						<strong class="font-display text-base tracking-[-0.025em]">Completed journey</strong>
 						<p class="mt-0.5 text-xs text-[#245e44]/80">
 							This trip is preserved as a view-only record.
 						</p>
@@ -716,10 +724,11 @@
 												: 'bg-[#1b2b3a]'} shadow-sm transition-transform group-hover:scale-125"
 									></span>
 									{#if i < dndItems.length - 1}<span
-											class="paper-rule-drawn animate-draw-line h-px flex-1 bg-[#c98a1f]"
+											class="from-accent animate-draw-line h-px flex-1 origin-left bg-[#c98a1f] bg-linear-to-r to-transparent"
 										></span>{/if}
 								</span>
-								<span class="travel-display mt-1 max-w-full truncate text-sm text-[#1b2b3a]"
+								<span
+									class="font-display mt-1 max-w-full truncate text-sm tracking-[-0.025em] text-[#1b2b3a]"
 									>{stop.name}</span
 								>
 								<span class="paper-eyebrow mt-0.5 text-[9px] text-[#a24e2c]">
@@ -747,7 +756,7 @@
 					class="flex flex-col items-center gap-3 border border-dashed border-[#172a45]/30 bg-[#fffdf7]/70 py-12 text-center"
 				>
 					<IconPin class="h-10 w-10 text-[#a45e38]/60" />
-					<p class="travel-display text-lg text-[#172a45]">A blank itinerary</p>
+					<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">A blank itinerary</p>
 					<p class="text-xs text-[#172a45]/55">Add your first stop to begin plotting the route.</p>
 				</div>
 			{/if}
@@ -821,7 +830,9 @@
 		role="status"
 	>
 		<span class="animate-sparkle mr-1.5 text-base text-[#e6a527]">✦</span>
-		<span class="travel-display text-base text-[#172a45]">Journey complete — nicely done.</span>
+		<span class="font-display text-base tracking-[-0.025em] text-[#172a45]"
+			>Journey complete — nicely done.</span
+		>
 	</div>
 {/if}
 
@@ -866,7 +877,8 @@
 		</p>
 		<label class="block space-y-3" for="minimum-transfer-time">
 			<span class="flex items-baseline justify-between gap-4 text-sm font-semibold"
-				><span>Minimum transfer time</span><strong class="travel-display text-xl text-[#172a45]"
+				><span>Minimum transfer time</span><strong
+					class="font-display text-xl tracking-[-0.025em] text-[#172a45]"
 					>{minimumTransferMinutes} min</strong
 				></span
 			>

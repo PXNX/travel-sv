@@ -35,7 +35,8 @@ export const TRANSIT_FALLBACK_COLOR = '#3b82f6';
 
 export function transitColor(product?: string): string {
 	if (!product) return TRANSIT_FALLBACK_COLOR;
-	const key = TRANSIT_PRODUCT_ALIASES[product.toUpperCase()] ?? product;
+	const upper = product.toUpperCase();
+	const key = TRANSIT_PRODUCT_ALIASES[upper] ?? upper;
 	return TRANSIT_PRODUCT_COLORS[key] ?? TRANSIT_FALLBACK_COLOR;
 }
 

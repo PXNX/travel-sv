@@ -47,7 +47,7 @@
 </script>
 
 {#if href}
-	<a {href} class={cls} {style} {...rest}>{@render children()}</a>
+	<a {href} class={cls} {style} {onclick} {...rest}>{@render children()}</a>
 {:else if interactive}
 	<button type="button" class={cls} {style} {onclick} {...rest}>{@render children()}</button>
 {:else}

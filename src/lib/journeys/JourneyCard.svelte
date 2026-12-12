@@ -2,8 +2,8 @@
 	// A printed route slip: map inset, route endpoints and a quiet footer of facts.
 	import type { JourneyWithDerived } from '#lib/types';
 	import { formatDuration } from '#lib/helpers';
-	import { browser } from '$app/env';
 	import { Card, MetaItem } from '#lib/ui';
+	import RouteSparkline from './RouteSparkline.svelte';
 
 	import IconCalendar from '~icons/material-symbols/calendar-today-outline-rounded';
 	import IconPin from '~icons/material-symbols/location-on-outline-rounded';
@@ -13,12 +13,13 @@
 
 	interface Props {
 		journey: JourneyWithDerived;
+		href?: string;
 		onclick?: (journey: JourneyWithDerived) => void;
 		style?: string;
 		index?: number;
 	}
 
-	let { journey, onclick, style = '', index = 0 }: Props = $props();
+	let { journey, href, onclick, style = '', index = 0 }: Props = $props();
 
 	const startDateFormatted = $derived(
 		journey.startDatetime
@@ -36,6 +37,7 @@
 
 <Card
 	interactive
+	{href}
 	padding="none"
 	style="view-transition-name: journey-{journey.id}; {style}"
 	onclick={() => onclick?.(journey)}
@@ -46,7 +48,7 @@
 		<div
 			class="hidden w-9 shrink-0 flex-col items-center justify-between border-r border-[#172a45]/15 bg-[#f4eee0] py-3 sm:flex"
 		>
-			<span class="travel-display text-lg text-[#172a45]/35"
+			<span class="font-display text-lg tracking-[-0.025em] text-[#172a45]/35"
 				>{String(index + 1).padStart(2, '0')}</span
 			>
 			<span class="h-8 w-px bg-[#e6a527]"></span>
@@ -56,13 +58,9 @@
 			>
 		</div>
 
-		{#if browser && hasCoords}
-			<div
-				class="relative w-24 shrink-0 overflow-hidden border-r border-[#172a45]/20 bg-[#e7ddca] sm:w-32"
-			>
-				{#await import('#lib/maps/MiniMap.svelte') then { default: MiniMap }}
-					<MiniMap coords={journey.stopCoords!} class="h-full w-full" />
-				{/await}
+		{#if hasCoords}
+			<div class="relative w-24 shrink-0 overflow-hidden border-r border-[#172a45]/20 sm:w-32">
+				<RouteSparkline coords={journey.stopCoords!} class="h-full w-full" />
 				<div class="absolute inset-0 bg-gradient-to-r from-transparent to-[#fffdf7]/40"></div>
 			</div>
 		{/if}
@@ -70,8 +68,10 @@
 		<div class="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5 sm:p-4">
 			<div class="flex items-start justify-between gap-2">
 				<div class="min-w-0">
-					<p class="travel-eyebrow text-[9px]">{startDateFormatted}</p>
-					<h2 class="travel-display truncate text-xl leading-tight text-[#172a45]">
+					<p class="paper-eyebrow text-[9px]">{startDateFormatted}</p>
+					<h2
+						class="font-display truncate text-xl leading-tight tracking-[-0.025em] text-[#172a45]"
+					>
 						{journey.title}
 					</h2>
 				</div>
@@ -97,7 +97,7 @@
 				<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#172a45]"></span>
 				<span class="min-w-0 truncate">{journey.firstStopName ?? 'No stops yet'}</span>
 				<span
-					class="paper-rule-drawn animate-draw-line h-px min-w-3 flex-1 bg-[#c98a1f] transition-all duration-300 group-hover:min-w-6"
+					class="from-accent animate-draw-line h-px min-w-3 flex-1 origin-left bg-[#c98a1f] bg-linear-to-r to-transparent transition-all duration-300 group-hover:min-w-6"
 				></span>
 				<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6a527]"></span>
 				<span class="min-w-0 truncate">{journey.lastStopName ?? '—'}</span>

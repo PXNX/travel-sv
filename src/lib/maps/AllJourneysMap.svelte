@@ -44,7 +44,7 @@
 		minZoom: 2,
 		maxZoom: 19,
 		zoomControl: true,
-		attributionControl: false
+		attributionControl: true
 	});
 
 	$effect(() => {
@@ -54,42 +54,71 @@
 </script>
 
 {#if browser && routes.length > 0}
-	<div class="h-[60vh] min-h-80 w-full">
-		<Map options={mapOptions} bind:instance={mapInstance}>
-			<TileLayer url={tileUrl} options={{ maxZoom: 19 }} />
+	<div class="flex flex-col lg:flex-row">
+		<div class="h-[60vh] min-h-80 w-full flex-1 lg:h-[calc(100dvh-15rem)]">
+			<Map options={mapOptions} bind:instance={mapInstance}>
+				<TileLayer url={tileUrl} options={{ maxZoom: 19 }} />
 
+				{#each routes as route (route.journey.id)}
+					{@const coords = route.journey.stopCoords!.map((c) => [c.lat, c.lon] as [number, number])}
+					{#if coords.length > 1}
+						<Polyline
+							latLngs={coords}
+							options={{
+								color: route.color,
+								weight: activeId === route.journey.id ? 6 : 4,
+								opacity: activeId === route.journey.id ? 1 : 0.75,
+								lineCap: 'round',
+								lineJoin: 'round'
+							}}
+						/>
+					{/if}
+					{#each route.journey.stopCoords!.slice(0, 1) as stop (stop.lat + ':' + stop.lon)}
+						<CircleMarker
+							latLng={[stop.lat, stop.lon]}
+							options={{
+								radius: 7,
+								color: '#fffdf7',
+								fillColor: route.color,
+								fillOpacity: 1,
+								weight: 2
+							}}
+							onclick={() => {
+								activeId = route.journey.id;
+								onopen?.(route.journey.id);
+							}}
+						/>
+					{/each}
+				{/each}
+			</Map>
+		</div>
+
+		<!-- A keyboard-accessible route list; the map markers alone are pointer-only. -->
+		<ul
+			class="menu w-full gap-0.5 border-t border-[#1b2b3a]/15 bg-[#fffdf7] p-2 lg:w-72 lg:border-t-0 lg:border-l"
+			aria-label="Routes on the map"
+		>
 			{#each routes as route (route.journey.id)}
-				{@const coords = route.journey.stopCoords!.map((c) => [c.lat, c.lon] as [number, number])}
-				{#if coords.length > 1}
-					<Polyline
-						latLngs={coords}
-						options={{
-							color: route.color,
-							weight: activeId === route.journey.id ? 6 : 4,
-							opacity: activeId === route.journey.id ? 1 : 0.75,
-							lineCap: 'round',
-							lineJoin: 'round'
-						}}
-					/>
-				{/if}
-				{#each route.journey.stopCoords!.slice(0, 1) as stop (stop.lat + ':' + stop.lon)}
-					<CircleMarker
-						latLng={[stop.lat, stop.lon]}
-						options={{
-							radius: 7,
-							color: '#fffdf7',
-							fillColor: route.color,
-							fillOpacity: 1,
-							weight: 2
-						}}
+				<li>
+					<button
+						class="gap-2 text-left {activeId === route.journey.id ? 'menu-active' : ''}"
 						onclick={() => {
 							activeId = route.journey.id;
 							onopen?.(route.journey.id);
 						}}
-					/>
-				{/each}
+						onmouseenter={() => (activeId = route.journey.id)}
+						onmouseleave={() => (activeId = null)}
+					>
+						<span
+							class="h-3 w-3 shrink-0 rounded-full border border-white"
+							style="background: {route.color}"
+						></span>
+						<span class="min-w-0 flex-1 truncate text-xs">{route.journey.title}</span>
+						<span class="text-[10px] opacity-50">{route.journey.stopCount}</span>
+					</button>
+				</li>
 			{/each}
-		</Map>
+		</ul>
 	</div>
 {:else if browser}
 	<div

@@ -83,7 +83,7 @@
 
 	{#if isPublic && shareUrl}
 		<div class="mt-4 border border-[#172a45]/25 bg-[#f4eee0] p-3">
-			<div class="travel-eyebrow mb-1.5 text-[9px]">Share link</div>
+			<div class="paper-eyebrow mb-1.5 text-[9px]">Share link</div>
 			<div class="text-xs break-all text-[#172a45]/70 select-all">{shareUrl}</div>
 		</div>
 

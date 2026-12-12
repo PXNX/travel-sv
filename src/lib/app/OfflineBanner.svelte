@@ -30,7 +30,7 @@
 
 {#if isOffline}
 	<div
-		class="alert alert-warning fixed top-0 right-0 left-0 z-50 rounded-none shadow-lg transition-all duration-300"
+		class="alert alert-warning fixed top-0 right-0 left-0 z-50 rounded-none shadow-lg transition-all duration-300 lg:left-20 xl:left-56"
 		class:translate-y-0={show}
 		class:-translate-y-full={!show}
 	>

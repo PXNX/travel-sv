@@ -1,124 +1,130 @@
+<script lang="ts">
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+</script>
+
 <svelte:head>
-	<title>Travel tips | Privacy Policy</title>
+	<title>Privacy Policy — Travel Planner</title>
 </svelte:head>
 
-<div class="prose lg:prose-xl bg-base-100 mx-auto rounded-2xl p-6 shadow-md">
-	<h1 class="text-3xl font-bold">Privacy Policy</h1>
-	<p>
-		<strong>Effective Date:</strong> 19 July 2025<br />
-		<strong>Last Updated:</strong> 19 July 2025
-	</p>
+<PageHeader title="Privacy Policy" subtitle="How Travel Planner handles your data" backHref="/" />
 
-	<h2 class="mt-6 text-2xl font-semibold">1. Introduction</h2>
-	<p>
-		We at <strong>Militaernews</strong> (“we”, “us”, or “our”) are committed to protecting your
-		privacy. This Privacy Policy explains how we collect, use, and safeguard your personal data when
-		you visit our website
-		<a class="link link-primary" href="https://travel-sv.vercel.app/"
-			>https://travel-sv.vercel.app/</a
-		> (the “Site”), in accordance with the General Data Protection Regulation (EU) 2016/679 (“GDPR”).
-	</p>
+<main class="travel-page pb-24 lg:pb-8">
+	<article class="prose prose-sm sm:prose-base mx-auto max-w-3xl px-4 py-6 sm:px-6">
+		<p>
+			<strong>Effective date:</strong> 12 December 2026<br />
+			<strong>Last updated:</strong> 12 December 2026
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">2. Data Controller</h2>
-	<p>The data controller responsible for your personal data is:</p>
-	<p>
-		<strong>Militaernews</strong><br />
-		<a class="link link-primary" href="https://t.me/MilitaernewsKontakt"
-			>https://t.me/MilitaernewsKontakt</a
-		>
-	</p>
+		<h2>1. Introduction</h2>
+		<p>
+			Travel Planner (“the app”) is a personal travel planner. This policy explains which data the
+			app processes, why, and the rights you have under the General Data Protection Regulation (EU)
+			2016/679 (“GDPR”).
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">3. What Personal Data We Collect</h2>
-	<ul class="list-inside list-disc">
-		<li><strong>Contact details:</strong> name</li>
-		<li>
-			<strong>Usage data:</strong> IP address, browser type, pages visited, time spent on the site
-		</li>
-		<li><strong>Cookies and tracking technologies</strong></li>
-		<li><strong>Information you provide</strong> through forms or direct communication</li>
-	</ul>
+		<h2>2. Data controller</h2>
+		<p>
+			The controller for the data described here is the operator of Travel Planner, reachable
+			through
+			<a class="link link-primary" href="https://github.com/PXNX/travel-sv"
+				>github.com/PXNX/travel-sv</a
+			>.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">4. How We Use Your Data</h2>
-	<ul class="list-inside list-disc">
-		<li>To provide and maintain our services</li>
-		<li>To respond to inquiries and support requests</li>
-		<li>To improve the functionality and performance of our website</li>
-		<li>To comply with legal obligations</li>
-	</ul>
+		<h2>3. What data is processed</h2>
+		<ul>
+			<li>
+				<strong>Account data:</strong> when you sign in with Google, we receive your Google account id,
+				email address, display name and avatar URL. We never see your Google password.
+			</li>
+			<li>
+				<strong>Travel data:</strong> journeys, stops, notes, travel segments and settings you create
+				in the app, stored in our Postgres database.
+			</li>
+			<li>
+				<strong>Shared links:</strong> a journey you publish is readable by anyone with its link. Importing
+				a shared journey copies it into your account.
+			</li>
+			<li>
+				<strong>Local data:</strong> cached journeys, drafts, map search results and preferences are kept
+				in your browser (IndexedDB and localStorage) so the app works offline. You can remove them by
+				clearing site data.
+			</li>
+			<li>
+				<strong>Technical data:</strong> the server logs request metadata (method, path, status, request
+				id and error details) to operate and secure the service. IP addresses are only processed as part
+				of serving requests.
+			</li>
+			<li>
+				<strong>Cookies:</strong> one session cookie keeps you signed in. There are no advertising or
+				analytics cookies.
+			</li>
+		</ul>
 
-	<h2 class="mt-6 text-2xl font-semibold">5. Legal Basis for Processing</h2>
-	<ul class="list-inside list-disc">
-		<li>Your <strong>consent</strong> (Article 6(1)(a) GDPR)</li>
-		<li>The necessity for the <strong>performance of a contract</strong> (Article 6(1)(b) GDPR)</li>
-		<li><strong>Legal obligations</strong> (Article 6(1)(c) GDPR)</li>
-		<li>
-			Our <strong>legitimate interests</strong> (Article 6(1)(f) GDPR), where those interests are not
-			overridden by your rights
-		</li>
-	</ul>
+		<h2>4. Map tiles and external services</h2>
+		<p>
+			Maps load tiles from OpenStreetMap, ArcGIS (satellite imagery), OpenRailwayMap and memomaps,
+			and place search uses Nominatim. Those providers receive the usual request data, including
+			your IP address, when your browser loads a tile or a search result. Transit connections are
+			requested from public transport APIs (DB Transport REST and Transitous). Their own policies
+			apply to that processing.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">6. Data Sharing and Transfers</h2>
-	<p>We do not sell or rent your data. We may share your personal data with:</p>
-	<ul class="list-inside list-disc">
-		<li>Service providers who support our business operations</li>
-		<li>Legal authorities when required by law</li>
-		<li>Business partners with your consent</li>
-	</ul>
-	<p>
-		If data is transferred outside the European Economic Area (EEA), we ensure adequate protection
-		through Standard Contractual Clauses or other appropriate safeguards.
-	</p>
+		<h2>5. Why we process it (legal basis)</h2>
+		<ul>
+			<li>
+				<strong>Providing the service</strong> you asked for - Article 6(1)(b) GDPR (account, journeys,
+				sharing).
+			</li>
+			<li>
+				<strong>Security and abuse prevention</strong> - Article 6(1)(f) GDPR (logs, rate limits).
+			</li>
+			<li>
+				<strong>Legal obligations</strong> - Article 6(1)(c) GDPR where retention is required.
+			</li>
+		</ul>
 
-	<h2 class="mt-6 text-2xl font-semibold">7. Your Rights Under the GDPR</h2>
-	<ul class="list-inside list-disc">
-		<li>Right to <strong>access</strong> your data</li>
-		<li>Right to <strong>rectify</strong> inaccurate or incomplete data</li>
-		<li>Right to <strong>erasure</strong> ("right to be forgotten")</li>
-		<li>Right to <strong>restrict</strong> processing</li>
-		<li>Right to <strong>data portability</strong></li>
-		<li>Right to <strong>object</strong> to processing</li>
-		<li>Right to <strong>withdraw consent</strong> at any time</li>
-	</ul>
-	<p>
-		To exercise any of these rights, contact us at:
-		<a class="link link-primary" href="https://t.me/MilitaernewsKontakt"
-			>https://t.me/MilitaernewsKontakt</a
-		>
-	</p>
+		<h2>6. Sharing</h2>
+		<p>
+			We do not sell or rent personal data. Data is shared only with the service providers that host
+			the app and its database, with authorities when legally required, or with others when you
+			explicitly publish or import a journey.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">8. Data Retention</h2>
-	<p>
-		We retain your personal data only as long as necessary for the purposes described in this policy
-		or to comply with legal obligations.
-	</p>
+		<h2>7. Retention</h2>
+		<p>
+			Journeys stay in your account until you delete them (or delete your account). Local caches
+			stay in your browser until you clear them or they expire. Server logs are kept only as long as
+			needed for operation and security.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">9. Cookies</h2>
-	<p>
-		We use cookies to enhance user experience and analyze site traffic. You can control cookies
-		through your browser settings.
-	</p>
+		<h2>8. Your rights</h2>
+		<ul>
+			<li>Access to your data</li>
+			<li>Correction of inaccurate data</li>
+			<li>Erasure (“right to be forgotten”)</li>
+			<li>Restriction of processing</li>
+			<li>Data portability - the editor can export a journey as JSON</li>
+			<li>Objection to processing based on legitimate interests</li>
+		</ul>
+		<p>
+			Exercise them through
+			<a class="link link-primary" href="https://github.com/PXNX/travel-sv/issues"
+				>the project's issue tracker</a
+			>. You also have the right to complain to your local data protection authority.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">10. Security</h2>
-	<p>
-		We implement appropriate technical and organizational measures to protect your data from
-		unauthorized access, loss, or misuse.
-	</p>
+		<h2>9. Security</h2>
+		<p>
+			Access is protected by OAuth sign-in with HTTP-only session cookies, and only the owner of a
+			journey can edit it. Shared journeys are read-only unless imported. No system is perfectly
+			secure, so please keep your Google account protected.
+		</p>
 
-	<h2 class="mt-6 text-2xl font-semibold">11. Contact</h2>
-	<p>
-		If you have questions or concerns about this Privacy Policy or our data practices, please
-		contact:
-	</p>
-	<p>
-		<strong>Data Protection Officer (DPO)</strong> (if applicable):<br />
-		<a class="link link-primary" href="https://t.me/MilitaernewsKontakt"
-			>https://t.me/MilitaernewsKontakt</a
-		>
-	</p>
-
-	<h2 class="mt-6 text-2xl font-semibold">12. Complaints</h2>
-	<p>
-		If you believe your data protection rights have been violated, you can lodge a complaint with
-		your local Data Protection Authority.
-	</p>
-</div>
+		<h2>10. Changes</h2>
+		<p>
+			When this policy changes, the “last updated” date above changes too. Significant changes will
+			be noted in the app's changelog.
+		</p>
+	</article>
+</main>

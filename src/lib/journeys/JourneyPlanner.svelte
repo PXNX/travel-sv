@@ -4,11 +4,10 @@
 	// creates the journey and computes the connecting segment.
 	import { browser } from '$app/env';
 	import { enhance } from '$app/forms';
-	import { Button } from '#lib/ui';
+	import { Button, DateField } from '#lib/ui';
 	import IconPin from '~icons/material-symbols/location-on-rounded';
 	import IconFlag from '~icons/material-symbols/flag-rounded';
 	import IconSwap from '~icons/material-symbols/swap-vert-rounded';
-	import IconCalendar from '~icons/material-symbols/calendar-today-rounded';
 	import IconTrain from '~icons/material-symbols/train-outline-rounded';
 	import IconArrowForward from '~icons/material-symbols/arrow-forward-rounded';
 
@@ -134,20 +133,12 @@
 		</label>
 
 		<div class="flex flex-col gap-3 sm:col-span-3 sm:flex-row sm:items-end">
-			<label class="flex-1">
+			<div class="flex-1">
 				<span class="paper-eyebrow mb-1 block text-[9px]"
 					>Departure <span class="tracking-normal normal-case">(optional)</span></span
 				>
-				<span class="flex items-center gap-2 border border-[#1b2b3a]/30 bg-[#fffdf7] px-3 py-2.5">
-					<IconCalendar class="h-4 w-4 shrink-0 text-[#a24e2c]" />
-					<input
-						type="datetime-local"
-						bind:value={startDatetime}
-						class="min-w-0 flex-1 bg-transparent text-sm outline-none"
-						aria-label="Departure date and time"
-					/>
-				</span>
-			</label>
+				<DateField bind:value={startDatetime} label="Departure date and time" />
+			</div>
 
 			<Button
 				type="submit"

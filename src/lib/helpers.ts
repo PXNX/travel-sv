@@ -63,3 +63,22 @@ export function formatDistance(meters: number): string {
 	if (meters < 1000) return `${Math.round(meters)} m`;
 	return `${(meters / 1000).toFixed(1)} km`;
 }
+
+/**
+ * ISO timestamp -> `datetime-local` value in the visitor's local time.
+ * Slicing the ISO string would show UTC and re-save the wrong hour.
+ */
+export function toLocalDatetimeInput(iso: string | null | undefined): string {
+	if (!iso) return '';
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return '';
+	const pad = (value: number) => String(value).padStart(2, '0');
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** `datetime-local` value (local time) -> ISO UTC timestamp, or null when empty/invalid. */
+export function fromLocalDatetimeInput(value: string | null | undefined): string | null {
+	if (!value) return null;
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

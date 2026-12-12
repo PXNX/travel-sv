@@ -83,7 +83,7 @@
 	<!-- timetable number -->
 	<div class="flex w-8 shrink-0 flex-col items-center pt-2.5">
 		<span
-			class="travel-display animate-soft-pop flex h-8 w-8 items-center justify-center border border-[#172a45]/45 bg-[#fffdf7] text-base text-[#172a45]"
+			class="font-display animate-soft-pop flex h-8 w-8 items-center justify-center border border-[#172a45]/45 bg-[#fffdf7] text-base tracking-[-0.025em] text-[#172a45]"
 		>
 			{index + 1}
 		</span>
@@ -115,7 +115,9 @@
 							use:focusOnMount
 						/>
 					{:else}
-						<p class="travel-display truncate text-[17px] leading-tight text-[#172a45]">
+						<p
+							class="font-display truncate text-[17px] leading-tight tracking-[-0.025em] text-[#172a45]"
+						>
 							{#if readonly}
 								{stop.name}
 							{:else}
@@ -126,7 +128,7 @@
 						</p>
 					{/if}
 					{#if arrivalFormatted}
-						<p class="travel-eyebrow mt-0.5 text-[9px]">Arrival {arrivalFormatted}</p>
+						<p class="paper-eyebrow mt-0.5 text-[9px]">Arrival {arrivalFormatted}</p>
 					{/if}
 				</div>
 
@@ -181,7 +183,7 @@
 					<MetaItem icon={IconClock}>{staySummary}</MetaItem>
 				{:else}
 					<div class="flex items-center gap-1.5">
-						<span class="travel-eyebrow text-[9px]">Stay</span>
+						<span class="paper-eyebrow text-[9px]">Stay</span>
 						<input
 							type="number"
 							class="input input-xs w-12 border-[#172a45]/25 px-1 text-center"

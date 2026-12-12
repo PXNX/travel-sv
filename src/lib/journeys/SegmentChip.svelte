@@ -107,7 +107,7 @@
 					{/if}
 
 					{#if segment.travelDurationMinutes}
-						<span class="travel-folio text-[11px] text-[#a45e38]"
+						<span class="border-accent border-l-[3px] pl-2.5 text-[11px] text-[#a45e38]"
 							>~{formatDuration(segment.travelDurationMinutes)}</span
 						>
 					{/if}

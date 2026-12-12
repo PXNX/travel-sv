@@ -76,7 +76,9 @@
 </script>
 
 <section
-	class="travel-error-sheet w-full {compact ? 'max-w-md p-6' : 'max-w-md p-7'}"
+	class="border-base-content/20 border-t-primary bg-base-100 relative w-full max-w-md overflow-hidden rounded-xl border border-t-4 shadow-[8px_10px_0_rgb(27_43_58_/_0.1)] {compact
+		? 'p-6'
+		: 'p-7 sm:p-10'}"
 	aria-labelledby="error-title"
 >
 	<div class="flex items-start gap-4">
@@ -86,17 +88,32 @@
 			<Icon class="h-5 w-5" />
 		</span>
 		<div class="min-w-0 flex-1">
-			<p class="travel-error-kicker animate-glide-in">Error {status}</p>
-			<h1 id="error-title" class="animate-glide-in" style="animation-delay: 60ms">
+			<p
+				class="text-secondary animate-glide-in mt-4 text-[0.7rem] font-extrabold tracking-[0.12em] uppercase"
+			>
+				Error {status}
+			</p>
+			<h1
+				id="error-title"
+				class="font-display text-base-content animate-glide-in mt-1 text-[clamp(2.4rem,11vw,4.4rem)] leading-[0.98] tracking-[-0.035em]"
+				style="animation-delay: 60ms"
+			>
 				{content.title}
 			</h1>
 		</div>
 	</div>
 
-	<p class="travel-error-copy animate-glide-in" style="animation-delay: 120ms">{content.hint}</p>
+	<p
+		class="text-base-content/70 animate-glide-in mt-5 max-w-[35rem] text-base leading-relaxed"
+		style="animation-delay: 120ms"
+	>
+		{content.hint}
+	</p>
 
-	<div class="mt-5 border-y border-[#1b2b3a]/15 py-3">
-		<p class="travel-error-request">Diagnostic details</p>
+	<div class="border-base-content/15 mt-5 border-y py-3">
+		<p class="text-secondary mt-6 text-[0.72rem] font-bold tracking-[0.07em] uppercase">
+			Diagnostic details
+		</p>
 		<pre
 			class="mt-2 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#1b2b3a]/70">{details}</pre>
 		<button class="btn btn-ghost btn-xs mt-2 gap-1.5" onclick={copyDetails}>

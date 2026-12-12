@@ -27,7 +27,7 @@
 			{/if}
 		</div>
 
-		<h2 class="travel-display text-2xl text-[#1b2b3a]">{title}</h2>
+		<h2 class="font-display text-2xl tracking-[-0.025em] text-[#1b2b3a]">{title}</h2>
 		{#if description}
 			<p class="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#1b2b3a]/60">{description}</p>
 		{/if}

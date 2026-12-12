@@ -6,16 +6,15 @@
 	import { formatDuration } from '#lib/helpers';
 	import JourneyPlanner from '#lib/journeys/JourneyPlanner.svelte';
 	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
-	import OfflineBanner from '#lib/app/OfflineBanner.svelte';
 	import { Button, EmptyState, StatTile } from '#lib/ui';
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import IconAdd from '~icons/material-symbols/add-rounded';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
 	import IconAutoAwesome from '~icons/material-symbols/auto-awesome-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
 	import IconSearch from '~icons/material-symbols/search-rounded';
+	import IconSort from '~icons/material-symbols/sort-outline-rounded';
 	import IconClose from '~icons/material-symbols/close-rounded';
 	import IconHistory from '~icons/material-symbols/history-rounded';
 	import IconPin from '~icons/material-symbols/location-on-rounded';
@@ -48,7 +47,11 @@
 	const sortOptions: { value: SortKey; label: string }[] = [
 		{ value: 'recent', label: 'Recent' },
 		{ value: 'name', label: 'Name' },
-		{ value: 'duration', label: 'Length' }
+		{ value: 'duration', label: 'Duration' }
+	];
+	const viewOptions: { value: View; label: string }[] = [
+		{ value: 'list', label: 'List' },
+		{ value: 'grid', label: 'Grid' }
 	];
 
 	onMount(async () => {
@@ -93,14 +96,14 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<OfflineBanner />
-
 <div class="travel-page pb-24 lg:pb-8">
 	<main class="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
 		<!-- masthead -->
 		<div class="animate-glide-in flex flex-wrap items-end justify-between gap-3">
 			<div>
-				<h1 class="travel-display text-3xl leading-tight text-[#1b2b3a] sm:text-4xl">
+				<h1
+					class="font-display text-3xl leading-tight tracking-[-0.025em] text-[#1b2b3a] sm:text-4xl"
+				>
 					Travel Planner
 				</h1>
 			</div>
@@ -114,7 +117,7 @@
 		<JourneyPlanner />
 
 		{#if journeys.length > 0}
-			<div class="grid grid-cols-3 border-y border-[#1b2b3a]/20">
+			<div class="grid w-full grid-cols-3 border-y border-[#1b2b3a]/20">
 				<StatTile
 					value={journeys.length}
 					label={journeys.length === 1 ? 'Journey' : 'Journeys'}
@@ -151,7 +154,9 @@
 		<!-- saved journeys -->
 		<section aria-labelledby="saved-title">
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 id="saved-title" class="travel-display text-xl text-[#1b2b3a]">Your journeys</h2>
+				<h2 id="saved-title" class="font-display text-xl tracking-[-0.025em] text-[#1b2b3a]">
+					Your journeys
+				</h2>
 				{#if journeys.length > 0}
 					<span class="paper-eyebrow text-[9px]">{journeys.length} in the register</span>
 				{/if}
@@ -193,38 +198,31 @@
 						{/if}
 					</label>
 
-					<div
-						class="flex gap-px border border-[#1b2b3a]/30 bg-[#f4ecdc] p-px"
-						role="radiogroup"
-						aria-label="Sort journeys"
-					>
-						{#each sortOptions as option (option.value)}
-							<button
-								type="button"
-								role="radio"
-								aria-checked={sort === option.value}
-								class="px-2.5 py-1.5 text-[11px] font-bold transition-all {sort === option.value
-									? 'animate-soft-pop bg-[#1b2b3a] text-[#fffdf7]'
-									: 'text-[#1b2b3a]/55 hover:bg-[#c98a1f]/15'}"
-								onclick={() => (sort = option.value)}>{option.label}</button
-							>
-						{/each}
-					</div>
+					<details class="dropdown dropdown-end">
+						<summary class="btn btn-sm btn-outline gap-1.5" aria-label="Sort journeys">
+							<IconSort class="h-4 w-4" />
+							{sortOptions.find((option) => option.value === sort)?.label}
+						</summary>
+						<ul class="menu dropdown-content rounded-box bg-base-100 z-20 mt-1 w-40 p-2 shadow">
+							{#each sortOptions as option (option.value)}
+								<li>
+									<button
+										class:menu-active={sort === option.value}
+										onclick={() => (sort = option.value)}>{option.label}</button
+									>
+								</li>
+							{/each}
+						</ul>
+					</details>
 
-					<div
-						class="flex gap-px border border-[#1b2b3a]/30 bg-[#f4ecdc] p-px"
-						role="radiogroup"
-						aria-label="View mode"
-					>
-						{#each [{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }] as option (option.value)}
+					<div class="join" role="group" aria-label="View mode">
+						{#each viewOptions as option (option.value)}
 							<button
 								type="button"
-								role="radio"
-								aria-checked={view === option.value}
-								class="px-2.5 py-1.5 text-[11px] font-bold transition-all {view === option.value
-									? 'animate-soft-pop bg-[#1b2b3a] text-[#fffdf7]'
-									: 'text-[#1b2b3a]/55 hover:bg-[#c98a1f]/15'}"
-								onclick={() => (view = option.value as View)}>{option.label}</button
+								class="btn btn-sm join-item"
+								class:btn-active={view === option.value}
+								aria-pressed={view === option.value}
+								onclick={() => (view = option.value)}>{option.label}</button
 							>
 						{/each}
 					</div>
@@ -237,7 +235,7 @@
 								class:animate-fade-in-up={mounted}
 								style={mounted ? `animation-delay: ${i * 45}ms` : ''}
 							>
-								<JourneyCard {journey} index={i} onclick={() => goto(`/journeys/${journey.id}`)} />
+								<JourneyCard {journey} index={i} href={`/journeys/${journey.id}`} />
 							</div>
 						{/each}
 					</div>
@@ -245,7 +243,9 @@
 					<div
 						class="border border-dashed border-[#1b2b3a]/30 bg-[#fffdf7]/70 px-4 py-10 text-center"
 					>
-						<p class="travel-display text-lg text-[#1b2b3a]">No match in the register</p>
+						<p class="font-display text-lg tracking-[-0.025em] text-[#1b2b3a]">
+							No match in the register
+						</p>
 						<p class="mt-1 text-xs text-[#a24e2c]">Try another name or place.</p>
 						<button class="btn btn-ghost btn-sm mt-3" onclick={() => (search = '')}
 							>Clear search</button

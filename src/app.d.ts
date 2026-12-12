@@ -22,6 +22,22 @@ declare global {
 			hint?: string;
 		}
 	}
+
+	/** Cally web components used by DateField (daisyUI calendar skin). */
+	namespace svelteHTML {
+		interface IntrinsicElements {
+			'calendar-date': import('svelte/elements').HTMLAttributes<HTMLElement> & {
+				value?: string;
+				months?: number;
+				min?: string;
+				max?: string;
+				onchange?: (event: Event) => void;
+			};
+			'calendar-month': import('svelte/elements').HTMLAttributes<HTMLElement> & {
+				offset?: number;
+			};
+		}
+	}
 }
 
 export {};

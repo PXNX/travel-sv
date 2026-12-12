@@ -173,7 +173,9 @@
 
 	<main class="mx-auto max-w-2xl p-4 sm:p-5">
 		{#if journey.description}
-			<p class="travel-folio animate-glide-in mb-4 text-sm text-[#a45e38]">{journey.description}</p>
+			<p class="border-accent animate-glide-in mb-4 border-l-[3px] pl-2.5 text-sm text-[#a45e38]">
+				{journey.description}
+			</p>
 		{/if}
 
 		{#if sortedStops.length > 0 || (startTime && endTime && totalDurationMin != null)}
@@ -212,7 +214,7 @@
 				<div class="flex gap-2.5">
 					<div class="flex w-8 shrink-0 flex-col items-center pt-2">
 						<span
-							class="travel-display animate-soft-pop flex h-8 w-8 items-center justify-center border border-[#172a45]/45 bg-[#fffdf7] text-base text-[#172a45]"
+							class="font-display animate-soft-pop flex h-8 w-8 items-center justify-center border border-[#172a45]/45 bg-[#fffdf7] text-base tracking-[-0.025em] text-[#172a45]"
 						>
 							{i + 1}
 						</span>
@@ -221,9 +223,11 @@
 
 					<div class="min-w-0 flex-1 border border-[#172a45]/30 bg-[#fffdf7] px-3.5 py-2.5">
 						<div class="flex items-baseline justify-between gap-3">
-							<h2 class="travel-display truncate text-[17px] text-[#172a45]">{stop.name}</h2>
+							<h2 class="font-display truncate text-[17px] tracking-[-0.025em] text-[#172a45]">
+								{stop.name}
+							</h2>
 							{#if arrivalTimes[i]}
-								<span class="travel-eyebrow shrink-0 text-[9px]">
+								<span class="paper-eyebrow shrink-0 text-[9px]">
 									{arrivalTimes[i]?.toLocaleTimeString('en-US', {
 										hour: '2-digit',
 										minute: '2-digit'

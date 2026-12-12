@@ -106,7 +106,7 @@
 					<div class="min-w-0">
 						<h2
 							id={titleId}
-							class="travel-display flex items-center gap-2 text-lg leading-tight text-[#1b2b3a]"
+							class="font-display flex items-center gap-2 text-lg leading-tight tracking-[-0.025em] text-[#1b2b3a]"
 						>
 							{#if Icon}
 								<span

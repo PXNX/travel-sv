@@ -71,7 +71,7 @@
 
 {#if visible && !installed}
 	<aside
-		class="install-hint animate-slide-up fixed right-0 bottom-0 left-0 z-[2500] mx-auto max-w-md p-3 sm:right-4 sm:bottom-4 sm:left-auto sm:p-0"
+		class="install-hint animate-slide-up fixed right-0 bottom-20 left-0 z-[2500] mx-auto max-w-md p-3 sm:right-4 sm:bottom-4 sm:left-auto sm:p-0"
 		aria-label="Install the app"
 	>
 		<div
@@ -80,14 +80,16 @@
 			<span
 				class="relative flex h-10 w-10 shrink-0 items-center justify-center border border-[#172a45]/25 bg-[#f4eee0]"
 			>
-				<IconInstall class="animate-sway h-5 w-5 text-[#172a45]" />
+				<IconInstall class="animate-float h-5 w-5 text-[#172a45]" />
 				<span class="animate-sparkle absolute -top-1 -right-1 text-base leading-none text-[#e6a527]"
 					>✦</span
 				>
 			</span>
 
 			<div class="min-w-0 flex-1">
-				<p class="travel-display text-base leading-tight text-[#172a45]">Journeys in your pocket</p>
+				<p class="font-display text-base leading-tight tracking-[-0.025em] text-[#172a45]">
+					Journeys in your pocket
+				</p>
 				<p class="mt-0.5 text-[11px] leading-snug text-[#a45e38]">
 					Install for quick access and offline maps.
 				</p>
