@@ -13,7 +13,7 @@ async function run() {
 		SELECT column_name FROM information_schema.columns 
 		WHERE table_name = 'users' AND table_schema = 'public'
 	`;
-	const colNames = existingCols.map((r: any) => r.column_name);
+	const colNames = existingCols.map((r) => String(r.column_name));
 
 	if (colNames.includes('name') && !colNames.includes('display_name')) {
 		console.log('Migrating existing users table...');

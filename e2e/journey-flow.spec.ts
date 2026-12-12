@@ -36,31 +36,28 @@ test.describe('Auth redirect flow', () => {
 
 // T56 — E2E: share journey
 test.describe('Share journey', () => {
-	test('publish journey → open share link → verify read-only', async ({ page }) => {
+	test('publish journey → open share link → verify read-only', async () => {
 		test.skip(true, 'Requires auth setup and published journey');
 	});
 });
 
 // T57 — E2E: import journey
 test.describe('Import journey', () => {
-	test('import journey as different user → verify new ownership', async ({ page }) => {
+	test('import journey as different user → verify new ownership', async () => {
 		test.skip(true, 'Requires two test accounts');
 	});
 });
 
 // T63 — E2E: offline behavior
 test.describe('Offline behavior', () => {
-	test('offline → journey renders from cache → editor redirects to read view', async ({
-		page,
-		context
-	}) => {
+	test('offline → journey renders from cache → editor redirects to read view', async () => {
 		test.skip(true, 'Requires auth and cached journey data');
 	});
 });
 
 // T71 — E2E: share → import → verify copy is independent
 test.describe('Share → Import → Independence', () => {
-	test('imported journey is independent of original', async ({ page }) => {
+	test('imported journey is independent of original', async () => {
 		test.skip(true, 'Requires two test accounts');
 	});
 });
