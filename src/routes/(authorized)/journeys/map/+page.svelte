@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import type { JourneyWithDerived } from '$lib/types';
+	import type { JourneyWithDerived } from '#lib/types';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
-	import { PageHeader } from '$lib/ui';
+	import { browser } from '$app/env';
+	import { PageHeader } from '#lib/ui';
 	import IconArrowBack from '~icons/material-symbols/arrow-back-rounded';
 	import IconTrain from '~icons/material-symbols/train-outline-rounded';
 
@@ -32,7 +32,7 @@
 				</p>
 			</div>
 			{#if browser}
-				{#await import('$lib/maps/AllJourneysMap.svelte') then { default: AllJourneysMap }}
+				{#await import('#lib/maps/AllJourneysMap.svelte') then { default: AllJourneysMap }}
 					<AllJourneysMap {journeys} onopen={(id) => goto(`/journeys/${id}`)} />
 				{/await}
 			{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
 	import { goto } from '$app/navigation';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
 	import IconSparkle from '~icons/material-symbols/auto-awesome-rounded';

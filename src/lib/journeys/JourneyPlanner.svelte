@@ -2,9 +2,9 @@
 	// Planning first: pick a start and a destination, set a time, plan the trip.
 	// Coordinates come from the shared map-based location picker; the server
 	// creates the journey and computes the connecting segment.
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { enhance } from '$app/forms';
-	import { Button } from '$lib/ui';
+	import { Button } from '#lib/ui';
 	import IconPin from '~icons/material-symbols/location-on-rounded';
 	import IconFlag from '~icons/material-symbols/flag-rounded';
 	import IconSwap from '~icons/material-symbols/swap-vert-rounded';
@@ -164,7 +164,7 @@
 </section>
 
 {#if browser && showPicker}
-	{#await import('$lib/maps/LocationPicker.svelte') then { default: LocationPicker }}
+	{#await import('#lib/maps/LocationPicker.svelte') then { default: LocationPicker }}
 		<LocationPicker
 			bind:open={showPicker}
 			initialLat={picking === 'from' ? (from?.lat ?? 50.9) : (to?.lat ?? 50.9)}

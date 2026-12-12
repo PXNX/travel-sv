@@ -1,9 +1,9 @@
 <script lang="ts">
 	// Dev-only visual harness. The real screens need OAuth + Postgres; this route
 	// renders the same components with sample data so UI work can be reviewed offline.
-	import { dev } from '$app/environment';
-	import type { JourneyWithDerived, Stop, Segment, Journey } from '$lib/types';
-	import AppNav from '$lib/app/AppNav.svelte';
+	import { dev } from '$app/env';
+	import type { JourneyWithDerived, Stop, Segment, Journey } from '#lib/types';
+	import AppNav from '#lib/app/AppNav.svelte';
 
 	function showInstallHint() {
 		try {
@@ -43,12 +43,8 @@
 
 	const now = new Date();
 	const iso = (d: Date) => d.toISOString();
-	const at = (dayOffset: number, hour: number, minute = 0) => {
-		const d = new Date(now);
-		d.setDate(d.getDate() + dayOffset);
-		d.setHours(hour, minute, 0, 0);
-		return iso(d);
-	};
+	const at = (dayOffset: number, hour: number, minute = 0) =>
+		iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour, minute));
 
 	const stops: Stop[] = [
 		{
@@ -270,7 +266,7 @@
 {#if dev}
 	<nav class="preview-bar" aria-label="Preview screens">
 		<span class="preview-mark">UI</span>
-		{#each screens as s}
+		{#each screens as s (s.id)}
 			<button class:active={screen === s.id} onclick={() => (screen = s.id)}>{s.label}</button>
 		{/each}
 		<button class="ml-auto border-[#e6a527] text-[#e6a527]" onclick={showInstallHint}>
@@ -303,18 +299,20 @@
 			{:else if screen === 'login'}
 				<LoginPage />
 			{:else if screen === 'error'}
-				<ErrorPage status={404} data={{ requestId: 'd3m0-4b71-9f2a' }} />
+				<ErrorPage error={{ status: 404, message: 'Not found', requestId: 'd3m0-4b71-9f2a' }} />
 			{:else if screen === 'error-app'}
 				<AppErrorPage
-					status={500}
 					error={{
+						status: 500,
 						message: 'Database unavailable',
-						hint: 'The service could not reach its database.'
+						hint: 'The service could not reach its database.',
+						requestId: '5a17-9c02-8e4b'
 					}}
-					data={{ requestId: '5a17-9c02-8e4b' }}
 				/>
 			{:else if screen === 'error-public'}
-				<PublicErrorPage status={404} data={{ requestId: 'b7e1-3d90-2f6a' }} />
+				<PublicErrorPage
+					error={{ status: 404, message: 'Not found', requestId: 'b7e1-3d90-2f6a' }}
+				/>
 			{/if}
 		{/key}
 	</div>

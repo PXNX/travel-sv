@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Route ledger: a quiet, searchable archive of finished trips.
 	import type { PageData } from './$types';
-	import type { JourneyWithDerived } from '$lib/types';
-	import JourneyCard from '$lib/journeys/JourneyCard.svelte';
-	import { EmptyState, PageHeader, StatTile } from '$lib/ui';
-	import { formatDuration } from '$lib/helpers';
+	import type { JourneyWithDerived } from '#lib/types';
+	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
+	import { EmptyState, PageHeader, StatTile } from '#lib/ui';
+	import { formatDuration } from '#lib/helpers';
 	import { goto } from '$app/navigation';
 	import IconArrowBack from '~icons/material-symbols/arrow-back-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';

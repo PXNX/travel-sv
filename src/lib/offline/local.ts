@@ -1,5 +1,5 @@
 // Route Ledger: local-first journey snapshots with an explicit, user-controlled cloud sync.
-import type { Journey, Segment, Stop } from '$lib/types';
+import type { Journey, Segment, Stop } from '#lib/types';
 
 const DB_NAME = 'journey-planner';
 const DB_VERSION = 2;

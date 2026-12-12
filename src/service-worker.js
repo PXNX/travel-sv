@@ -1,11 +1,14 @@
 /// <reference types="@sveltejs/kit" />
-import { build, files, version } from '$service-worker';
+// SvelteKit 3: $service-worker was replaced by $app/manifest, $app/env and $app/paths.
+import { assets, immutable, prerendered } from '$app/manifest';
+import { version } from '$app/env';
+import { resolve } from '$app/paths';
 
 const CACHE = `cache-${version}`;
 const TILE_CACHE = 'map-tiles-v1';
 const TILE_LRU_CAP = 500;
 
-const ASSETS = [...build, ...files];
+const ASSETS = [...immutable, ...assets, ...prerendered].map(({ path }) => resolve(path));
 
 // T05 — Install: cache app shell (cache-first)
 self.addEventListener('install', (event) => {

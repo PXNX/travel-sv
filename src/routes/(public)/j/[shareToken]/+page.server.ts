@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
-import { db } from '$lib/server/db';
-import { journeys, stops, segments, users } from '$lib/server/schema';
+import { db } from '#lib/server/db';
+import { journeys, stops, segments, users } from '#lib/server/schema';
 import { eq, asc } from 'drizzle-orm';
 
 export const load: PageServerLoad = async ({ params }) => {

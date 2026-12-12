@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Map, TileLayer, Marker } from 'sveaflet';
-	import { getCachedNominatimResults, cacheNominatimResults } from '$lib/offline/local';
-	import { Button, Modal } from '$lib/ui';
+	import { getCachedNominatimResults, cacheNominatimResults } from '#lib/offline/local';
+	import { Button, Modal } from '#lib/ui';
 
 	interface Props {
 		open: boolean;
@@ -41,15 +41,10 @@
 	let searchResults = $state<NominatimResult[]>([]);
 	let isSearching = $state(false);
 
-	let selectedLat = $state(50);
-	let selectedLon = $state(8);
-
-	$effect.pre(() => {
-		selectedLat = initialLat;
-	});
-	$effect.pre(() => {
-		selectedLon = initialLon;
-	});
+	// Writable derived: the map can move the pin, and the values reset when the
+	// initially passed coordinates change.
+	let selectedLat = $derived(initialLat);
+	let selectedLon = $derived(initialLon);
 
 	let debounceTimer: ReturnType<typeof setTimeout>;
 

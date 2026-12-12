@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AppNav from '$lib/app/AppNav.svelte';
+	import AppNav from '#lib/app/AppNav.svelte';
 
 	let { children } = $props();
 </script>

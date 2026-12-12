@@ -1,8 +1,8 @@
 import { db } from './db';
 import { journeys, stops, segments } from './schema';
-import { eq, and, asc } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
 import { computeSegment } from './computeSegment';
-import type { Stop, SegmentMode } from '$lib/types';
+import type { Stop, SegmentMode } from '#lib/types';
 
 /**
  * Recompute all segments for a journey after stop add/update/delete/reorder.

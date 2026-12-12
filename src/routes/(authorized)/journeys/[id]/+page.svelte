@@ -1,17 +1,17 @@
 <script lang="ts">
 	// Papier & Tinte: journey editor as a layered route sheet with ink rules and amber wayfinding.
 	import type { PageData } from './$types';
-	import type { Stop, Segment, SegmentMode } from '$lib/types';
-	import { computeDerivedArrivalTimes, formatDuration, formatDistance } from '$lib/helpers';
+	import type { Stop, Segment, SegmentMode } from '#lib/types';
+	import { computeDerivedArrivalTimes, formatDuration, formatDistance } from '#lib/helpers';
 	import { deserialize } from '$app/forms';
-	import { browser } from '$app/environment';
-	import StopCard from '$lib/journeys/StopCard.svelte';
-	import SegmentChip from '$lib/journeys/SegmentChip.svelte';
-	import ShareModal from '$lib/journeys/ShareModal.svelte';
-	import OfflineBanner from '$lib/app/OfflineBanner.svelte';
-	import TransitDetailModal from '$lib/journeys/TransitDetailModal.svelte';
-	import Modal from '$lib/ui/Modal.svelte';
-	import { SaveStatus } from '$lib/ui';
+	import { browser } from '$app/env';
+	import StopCard from '#lib/journeys/StopCard.svelte';
+	import SegmentChip from '#lib/journeys/SegmentChip.svelte';
+	import ShareModal from '#lib/journeys/ShareModal.svelte';
+	import OfflineBanner from '#lib/app/OfflineBanner.svelte';
+	import TransitDetailModal from '#lib/journeys/TransitDetailModal.svelte';
+	import Modal from '#lib/ui/Modal.svelte';
+	import { SaveStatus } from '#lib/ui';
 
 	import { dragHandleZone, type TransformDraggedElementFunction } from 'svelte-dnd-action';
 	import { onMount } from 'svelte';
@@ -22,7 +22,7 @@
 		getLocalJourneyDraft,
 		saveLocalJourneyDraft,
 		type LocalJourneySnapshot
-	} from '$lib/offline/local';
+	} from '#lib/offline/local';
 	import { flip } from 'svelte/animate';
 	import IconArrowBack from '~icons/material-symbols/arrow-back-rounded';
 	import IconShare from '~icons/material-symbols/share-outline';
@@ -95,7 +95,6 @@
 
 	let showRecomputeConfirm = $state(false);
 	let isRecomputing = $state(false);
-	let recomputeTimer: ReturnType<typeof setTimeout>;
 
 	let dndItems = $state<(Stop & { id: number })[]>(
 		[...(data.stops as Stop[])].sort((a, b) => a.orderIndex - b.orderIndex)
@@ -445,6 +444,10 @@
 	}
 
 	async function shiftTransitConnection(segment: Segment, direction: -1 | 1) {
+		// Kept for the onconnectionchange callback signature; the actual search
+		// runs on the server once local changes are uploaded.
+		void segment;
+		void direction;
 		transitAlternativeError =
 			'Alternative connections are searched after your local changes are uploaded.';
 	}
@@ -542,7 +545,7 @@
 <OfflineBanner />
 
 {#if showMap}
-	{#await import('$lib/maps/JourneyMap.svelte') then { default: JourneyMap }}
+	{#await import('#lib/maps/JourneyMap.svelte') then { default: JourneyMap }}
 		<JourneyMap
 			stops={journeyStops}
 			segments={journeySegments}
@@ -823,7 +826,7 @@
 {/if}
 
 {#if browser && showLocationPicker}
-	{#await import('$lib/maps/LocationPicker.svelte') then { default: LocationPicker }}
+	{#await import('#lib/maps/LocationPicker.svelte') then { default: LocationPicker }}
 		<LocationPicker
 			bind:open={showLocationPicker}
 			initialLat={locationPickerStop?.lat ?? 50}
@@ -904,7 +907,7 @@
 </Modal>
 
 {#if browser && showWalkRoute}
-	{#await import('$lib/journeys/WalkRouteModal.svelte') then { default: WalkRouteModal }}
+	{#await import('#lib/journeys/WalkRouteModal.svelte') then { default: WalkRouteModal }}
 		<WalkRouteModal
 			bind:open={showWalkRoute}
 			segment={detailSegment}

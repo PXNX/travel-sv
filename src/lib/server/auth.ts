@@ -4,7 +4,10 @@ import { sessions, users } from './schema';
 import { eq } from 'drizzle-orm';
 import { encodeBase32LowerCaseNoPadding, encodeHexLowerCase } from '@oslojs/encoding';
 import { sha256 } from '@oslojs/crypto/sha2';
-import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } from '$env/static/private';
+
+// Read at runtime (like mn-sv) instead of $env/static/private: SvelteKit 3 only
+// exports declared variables there, and these are server secrets.
+const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } = process.env;
 
 // T12 — Arctic Google provider
 export const google = new Google(

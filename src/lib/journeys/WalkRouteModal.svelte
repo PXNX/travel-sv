@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { Map, TileLayer, Polyline, CircleMarker, Tooltip } from 'sveaflet';
-	import { browser } from '$app/environment';
+	import type { Map as LeafletMap } from 'leaflet';
+	import { browser } from '$app/env';
 	import { onDestroy } from 'svelte';
-	import type { Segment } from '$lib/types';
-	import { formatDistance, formatDuration } from '$lib/helpers';
+	import type { Segment } from '#lib/types';
+	import { formatDistance, formatDuration } from '#lib/helpers';
 	import IconWalk from '~icons/material-symbols/directions-walk-rounded';
 	import IconCar from '~icons/material-symbols/directions-car-outline-rounded';
 	import IconNavigation from '~icons/material-symbols/navigation-rounded';
 	import IconRadar from '~icons/material-symbols/track-changes-rounded';
-	import { Button, IconButton, Modal } from '$lib/ui';
+	import { Button, IconButton, Modal } from '#lib/ui';
 
 	interface Props {
 		open: boolean;
@@ -26,7 +27,7 @@
 		onclose
 	}: Props = $props();
 
-	let mapInstance: L.Map | undefined = $state();
+	let mapInstance: LeafletMap | undefined = $state();
 	let isTracking = $state(false);
 	let currentPosition = $state<{ lat: number; lon: number } | null>(null);
 	let watchId: number | null = null;

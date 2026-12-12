@@ -2,8 +2,9 @@
 	// A quiet overview of every planned route. Planning stays on the home page;
 	// this is just the "see them all at once" tab.
 	import { Map, TileLayer, Polyline, CircleMarker } from 'sveaflet';
-	import { browser } from '$app/environment';
-	import type { JourneyWithDerived } from '$lib/types';
+	import type { Map as LeafletMap } from 'leaflet';
+	import { browser } from '$app/env';
+	import type { JourneyWithDerived } from '#lib/types';
 
 	interface Props {
 		journeys: JourneyWithDerived[];
@@ -11,7 +12,7 @@
 	}
 
 	let { journeys, onopen }: Props = $props();
-	let mapInstance: L.Map | undefined = $state();
+	let mapInstance: LeafletMap | undefined = $state();
 	let activeId = $state<number | null>(null);
 
 	const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';

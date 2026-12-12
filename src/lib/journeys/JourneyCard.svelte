@@ -1,9 +1,9 @@
 <script lang="ts">
 	// A printed route slip: map inset, route endpoints and a quiet footer of facts.
-	import type { JourneyWithDerived } from '$lib/types';
-	import { formatDuration } from '$lib/helpers';
-	import { browser } from '$app/environment';
-	import { Card, MetaItem } from '$lib/ui';
+	import type { JourneyWithDerived } from '#lib/types';
+	import { formatDuration } from '#lib/helpers';
+	import { browser } from '$app/env';
+	import { Card, MetaItem } from '#lib/ui';
 
 	import IconCalendar from '~icons/material-symbols/calendar-today-outline-rounded';
 	import IconPin from '~icons/material-symbols/location-on-outline-rounded';
@@ -60,7 +60,7 @@
 			<div
 				class="relative w-24 shrink-0 overflow-hidden border-r border-[#172a45]/20 bg-[#e7ddca] sm:w-32"
 			>
-				{#await import('$lib/maps/MiniMap.svelte') then { default: MiniMap }}
+				{#await import('#lib/maps/MiniMap.svelte') then { default: MiniMap }}
 					<MiniMap coords={journey.stopCoords!} class="h-full w-full" />
 				{/await}
 				<div class="absolute inset-0 bg-gradient-to-r from-transparent to-[#fffdf7]/40"></div>

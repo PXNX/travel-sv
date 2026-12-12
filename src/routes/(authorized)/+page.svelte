@@ -1,13 +1,13 @@
 <script lang="ts">
 	// Travel Planner home: plan a trip first, then pick up saved journeys.
 	import type { PageData } from './$types';
-	import type { JourneyWithDerived } from '$lib/types';
-	import { cacheJourneyList, getCachedJourneyList } from '$lib/offline/local';
-	import { formatDuration } from '$lib/helpers';
-	import JourneyPlanner from '$lib/journeys/JourneyPlanner.svelte';
-	import JourneyCard from '$lib/journeys/JourneyCard.svelte';
-	import OfflineBanner from '$lib/app/OfflineBanner.svelte';
-	import { Button, EmptyState, StatTile } from '$lib/ui';
+	import type { JourneyWithDerived } from '#lib/types';
+	import { cacheJourneyList, getCachedJourneyList } from '#lib/offline/local';
+	import { formatDuration } from '#lib/helpers';
+	import JourneyPlanner from '#lib/journeys/JourneyPlanner.svelte';
+	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
+	import OfflineBanner from '#lib/app/OfflineBanner.svelte';
+	import { Button, EmptyState, StatTile } from '#lib/ui';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
@@ -198,7 +198,7 @@
 						role="radiogroup"
 						aria-label="Sort journeys"
 					>
-						{#each sortOptions as option}
+						{#each sortOptions as option (option.value)}
 							<button
 								type="button"
 								role="radio"
@@ -216,7 +216,7 @@
 						role="radiogroup"
 						aria-label="View mode"
 					>
-						{#each [{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }] as option}
+						{#each [{ value: 'list', label: 'List' }, { value: 'grid', label: 'Grid' }] as option (option.value)}
 							<button
 								type="button"
 								role="radio"

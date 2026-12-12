@@ -1,9 +1,9 @@
 import type { PageServerLoad, Actions } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { journeys, stops, segments } from '$lib/server/schema';
-import { recomputeSegments } from '$lib/server/recomputeSegments';
-import { listActiveJourneys } from '$lib/server/journeys';
+import { db } from '#lib/server/db';
+import { journeys, stops, segments } from '#lib/server/schema';
+import { recomputeSegments } from '#lib/server/recomputeSegments';
+import { listActiveJourneys } from '#lib/server/journeys';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { journeys: list, completedCount } = await listActiveJourneys(locals.user!.id);

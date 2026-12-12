@@ -1,11 +1,11 @@
 import { error, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
-import { db } from '$lib/server/db';
-import { journeys, stops, segments } from '$lib/server/schema';
+import { db } from '#lib/server/db';
+import { journeys, stops, segments } from '#lib/server/schema';
 import { eq, and, asc } from 'drizzle-orm';
-import { recomputeSegments } from '$lib/server/recomputeSegments';
-import { computeSegment, NoConfirmedTransitError } from '$lib/server/computeSegment';
-import type { SegmentMode, Stop } from '$lib/types';
+import { recomputeSegments } from '#lib/server/recomputeSegments';
+import { computeSegment, NoConfirmedTransitError } from '#lib/server/computeSegment';
+import type { SegmentMode, Stop } from '#lib/types';
 
 // ── helpers ─────────────────────────────────────────────────────────
 function journeyId(params: { id: string }) {

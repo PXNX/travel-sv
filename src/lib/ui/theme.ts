@@ -1,4 +1,4 @@
-import type { SegmentMode } from '$lib/types';
+import type { SegmentMode } from '#lib/types';
 
 /** Line colours for German public transport products, keyed by Öffi product code. */
 const TRANSIT_PRODUCT_COLORS: Record<string, string> = {

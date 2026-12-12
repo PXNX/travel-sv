@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { Stop } from '$lib/types';
+	import type { Stop } from '#lib/types';
 	import { dragHandle as dragHandleAction } from 'svelte-dnd-action';
-	import { Card, ConfirmDialog, IconButton, MetaItem } from '$lib/ui';
+	import { Card, ConfirmDialog, IconButton, MetaItem } from '#lib/ui';
 	import IconClock from '~icons/material-symbols/schedule-outline-rounded';
 	import IconPin from '~icons/material-symbols/location-on-outline-rounded';
 	import IconDelete from '~icons/material-symbols/delete-outline-rounded';
@@ -37,24 +37,13 @@
 	}: Props = $props();
 
 	let editingName = $state(false);
-	let nameInput = $state('');
-	let stayHours = $state(0);
-	let stayMinutes = $state(0);
-	let notes = $state('');
+	// Writable derived state: the inputs can edit these, and they reset whenever
+	// the stop prop changes.
+	let nameInput = $derived(stop.name);
+	let stayHours = $derived(Math.floor((stop.stayDurationMinutes ?? 0) / 60));
+	let stayMinutes = $derived((stop.stayDurationMinutes ?? 0) % 60);
+	let notes = $derived(stop.notes ?? '');
 	let confirmingDelete = $state(false);
-
-	$effect.pre(() => {
-		nameInput = stop.name;
-	});
-	$effect.pre(() => {
-		stayHours = Math.floor((stop.stayDurationMinutes ?? 0) / 60);
-	});
-	$effect.pre(() => {
-		stayMinutes = (stop.stayDurationMinutes ?? 0) % 60;
-	});
-	$effect.pre(() => {
-		notes = stop.notes ?? '';
-	});
 
 	function saveName() {
 		editingName = false;
@@ -118,7 +107,6 @@
 
 				<div class="min-w-0 flex-1">
 					{#if editingName && !readonly}
-						<!-- svelte-ignore a11y_autofocus -->
 						<input
 							class="input input-sm w-full border-[#172a45]/30"
 							bind:value={nameInput}

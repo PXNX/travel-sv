@@ -1,17 +1,18 @@
 <script lang="ts">
 	// Shared recovery panel for every SvelteKit error page. Safe diagnostics only:
 	// raw messages and stacks stay in the server logs.
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
 	import { page } from '$app/state';
 	import IconContentCopy from '~icons/material-symbols/content-copy-rounded';
 	import IconCheck from '~icons/material-symbols/check-rounded';
 	import IconCloudOff from '~icons/material-symbols/cloud-off-outline-rounded';
 	import IconError from '~icons/material-symbols/error-outline-rounded';
 	import IconLock from '~icons/material-symbols/lock-outline-rounded';
+	import type { AppError } from '#lib/types';
 
 	type Props = {
 		status: number;
-		error?: App.Error & { message?: string };
+		error?: AppError;
 		data?: { requestId?: string };
 		/** Compact panel for public/auth errors without the app shell. */
 		compact?: boolean;

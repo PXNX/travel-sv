@@ -1,5 +1,5 @@
-import { validateSessionToken } from '$lib/server/auth';
-import type { Handle, HandleServerError } from '@sveltejs/kit';
+import { validateSessionToken } from '#lib/server/auth';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.requestId =
@@ -24,25 +24,28 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handleError: HandleServerError = ({ error, event, status, message }) => {
+export const handleError: HandleServerError = ({ error, event, kind }) => {
 	const requestId = event.locals.requestId || crypto.randomUUID();
-	const err = error as {
+	const err = (error ?? {}) as {
 		name?: unknown;
 		message?: unknown;
 		stack?: unknown;
 		cause?: unknown;
 		code?: unknown;
+		status?: unknown;
 	};
-	const name = String(err?.name ?? 'UnknownError');
-	const code = String(err?.code ?? '');
-	const cause = String(err?.cause ?? '');
+	const name = String(err.name ?? 'UnknownError');
+	const code = String(err.code ?? '');
+	const cause = String(err.cause ?? '');
+	const status = typeof err.status === 'number' ? err.status : 500;
 	console.error(`[request ${requestId}] ${event.request.method} ${event.url.pathname} failed`, {
+		kind,
 		status,
 		name,
-		message: err?.message ?? String(error),
-		code: err?.code,
-		cause: err?.cause,
-		stack: err?.stack
+		message: err.message ?? String(error),
+		code: err.code,
+		cause: err.cause,
+		stack: err.stack
 	});
 
 	// A short, safe category — never expose raw messages or stack traces to the client.
@@ -54,5 +57,5 @@ export const handleError: HandleServerError = ({ error, event, status, message }
 				? 'An upstream service is temporarily unavailable.'
 				: 'An unexpected server error occurred.';
 
-	return { message, requestId, hint };
+	return { requestId, hint };
 };

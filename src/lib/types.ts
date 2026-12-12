@@ -134,3 +134,12 @@ export interface JourneyWithDerived extends Journey {
 	totalDurationMinutes: number;
 	stopCoords?: { lat: number; lon: number }[];
 }
+
+/** The shape SvelteKit passes to error pages (App.Error), with our diagnostics. */
+export interface AppError {
+	status: number;
+	message: string;
+	requestId?: string;
+	/** Safe, non-sensitive category of the failure for the user-facing error page. */
+	hint?: string;
+}

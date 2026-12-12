@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Segment, TransitLeg } from '$lib/types';
-	import { formatDuration, formatDistance } from '$lib/helpers';
+	import type { Segment, TransitLeg } from '#lib/types';
+	import { formatDuration, formatDistance } from '#lib/helpers';
 	import { onDestroy } from 'svelte';
 	import IconTrain from '~icons/material-symbols/train-outline-rounded';
 	import IconBus from '~icons/material-symbols/directions-bus-outline-rounded';
@@ -11,7 +11,7 @@
 	import IconChevronLeft from '~icons/material-symbols/chevron-left-rounded';
 	import IconChevronRight from '~icons/material-symbols/chevron-right-rounded';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
-	import { Modal, transitColor } from '$lib/ui';
+	import { Modal, transitColor } from '#lib/ui';
 
 	interface Props {
 		open: boolean;
@@ -358,7 +358,7 @@
 			</svelte:element>
 		{/if}
 
-		{#each visibleLegs as leg, i}
+		{#each visibleLegs as leg, i (i)}
 			{@const wait = waitBefore(i)}
 			{@const active = activeLegIndex === i}
 

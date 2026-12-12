@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { db } from '$lib/server/db';
-import { journeys, stops, segments } from '$lib/server/schema';
+import { db } from '#lib/server/db';
+import { journeys, stops, segments } from '#lib/server/schema';
 import { and, asc, eq } from 'drizzle-orm';
 
 export const load: PageServerLoad = async ({ locals }) => {

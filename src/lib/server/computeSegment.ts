@@ -1,7 +1,7 @@
 import { db } from './db';
 import { segments } from './schema';
 import { eq, and } from 'drizzle-orm';
-import type { Stop, SegmentMode, TransitLeg } from '$lib/types';
+import type { Stop, SegmentMode, TransitLeg } from '#lib/types';
 
 const DE_LAT_MIN = 47.2;
 const DE_LAT_MAX = 55.1;
@@ -43,7 +43,7 @@ export async function computeSegment(
 	deutschlandticketOnly = true,
 	options: TransitQueryOptions = {}
 ): Promise<ComputeResult> {
-	let result: ComputeResult = {
+	const result: ComputeResult = {
 		distanceM: 0,
 		elevationUpM: 0,
 		elevationDownM: 0,
@@ -565,7 +565,7 @@ async function computeTransitHAFAS(
 	const firstDep = rawLegs[0]?.departure ?? rawLegs[0]?.plannedDeparture;
 	const lastArr =
 		rawLegs[rawLegs.length - 1]?.arrival ?? rawLegs[rawLegs.length - 1]?.plannedArrival;
-	let trainDuration =
+	const trainDuration =
 		firstDep && lastArr
 			? Math.round((new Date(lastArr).getTime() - new Date(firstDep).getTime()) / 60000)
 			: 30;

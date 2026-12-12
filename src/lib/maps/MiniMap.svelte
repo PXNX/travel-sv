@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Map, TileLayer, Polyline, CircleMarker } from 'sveaflet';
-	import { browser } from '$app/environment';
+	import type { Map as LeafletMap } from 'leaflet';
+	import { browser } from '$app/env';
 
 	interface Props {
 		coords: { lat: number; lon: number }[];
@@ -9,7 +10,7 @@
 
 	let { coords, class: className = '' }: Props = $props();
 
-	let mapInstance: L.Map | undefined = $state();
+	let mapInstance: LeafletMap | undefined = $state();
 
 	const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
