@@ -73,7 +73,9 @@
 
 			<p class="text-base-content/70 mt-5 text-xs leading-relaxed">
 				By signing in, you agree to our
-				<a href="/privacy-policy" class="link link-primary font-semibold">privacy policy</a>.
+				<a href="/privacy-policy" class="link link-primary inline-block py-1 font-semibold"
+					>privacy policy</a
+				>.
 			</p>
 		</div>
 	</div>

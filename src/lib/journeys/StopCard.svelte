@@ -121,7 +121,10 @@
 							{#if readonly}
 								{stop.name}
 							{:else}
-								<button class="text-left hover:text-[#a45e38]" onclick={() => (editingName = true)}>
+								<button
+									class="py-0.5 text-left hover:text-[#a45e38]"
+									onclick={() => (editingName = true)}
+								>
 									{stop.name}
 								</button>
 							{/if}
@@ -170,7 +173,7 @@
 					this={readonly ? 'div' : 'button'}
 					type={readonly ? undefined : 'button'}
 					role={readonly ? undefined : 'button'}
-					class="inline-flex items-center gap-1 text-[11px] text-[#172a45]/55 {readonly
+					class="inline-flex items-center gap-1 py-1 text-[11px] text-[#172a45]/55 {readonly
 						? ''
 						: 'hover:text-[#a45e38]'}"
 					onclick={readonly ? undefined : () => onpicklocation?.(stop)}

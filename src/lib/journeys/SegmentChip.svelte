@@ -114,7 +114,7 @@
 
 					{#if onclickdetail}
 						<span
-							class="ml-auto inline-flex items-center gap-0.5 text-[10px] font-bold tracking-wide text-[#a45e38] uppercase opacity-0 transition-opacity group-hover:opacity-100"
+							class="ml-auto inline-flex items-center gap-0.5 py-1 text-[10px] font-bold tracking-wide text-[#a45e38] uppercase opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
 						>
 							{detailHint}
 							<IconChevronRight class="size-3" />
@@ -130,7 +130,7 @@
 					variant="ghost"
 					size="xs"
 					icon={IconAdd}
-					class="text-[10px] text-[#a45e38]/60 transition-opacity hover:opacity-100"
+					class="text-[11px] text-[#a45e38] transition-opacity hover:opacity-100"
 					onclick={oninsert}
 				>
 					insert stop

@@ -329,10 +329,8 @@
 				class="flex items-start gap-3 rounded-lg pb-3 transition-colors {walkToActive
 					? '-mx-2 bg-[#008d4f]/10 px-2 py-1.5'
 					: ''} {walkToClickable ? 'hover:bg-base-200/60 cursor-pointer' : ''}"
+				role={walkToClickable ? 'button' : undefined}
 				onclick={walkToClickable ? handleWalkToClick : undefined}
-				onkeydown={walkToClickable
-					? (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && handleWalkToClick()
-					: undefined}
 			>
 				<div class="flex flex-col items-center">
 					<div
@@ -385,10 +383,8 @@
 				style={active
 					? `background: ${color ? color + '15' : 'color-mix(in oklch, var(--color-primary) 8%, transparent)'}; margin-inline: -0.5rem; padding: 0.375rem 0.5rem;`
 					: ''}
+				role={clickableWalk ? 'button' : undefined}
 				onclick={clickableWalk ? () => handleWalkingLegClick(leg) : undefined}
-				onkeydown={clickableWalk
-					? (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && handleWalkingLegClick(leg)
-					: undefined}
 			>
 				<div class="flex flex-col items-center">
 					{#if leg.type === 'walking'}
@@ -506,10 +502,8 @@
 				class="flex items-start gap-3 rounded-lg transition-colors {walkFromActive
 					? 'bg-primary/10 -mx-2 px-2 py-1.5'
 					: ''} {walkFromClickable ? 'hover:bg-base-200/60 cursor-pointer' : ''}"
+				role={walkFromClickable ? 'button' : undefined}
 				onclick={walkFromClickable ? handleWalkFromClick : undefined}
-				onkeydown={walkFromClickable
-					? (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && handleWalkFromClick()
-					: undefined}
 			>
 				<div class="flex flex-col items-center">
 					<div
