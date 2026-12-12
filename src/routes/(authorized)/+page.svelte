@@ -8,7 +8,7 @@
 	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
 	import { Button, EmptyState, StatTile } from '#lib/ui';
 	import { enhance } from '$app/forms';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import IconAdd from '~icons/material-symbols/add-rounded';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
 	import IconAutoAwesome from '~icons/material-symbols/auto-awesome-rounded';
@@ -22,7 +22,7 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let journeys = $state<JourneyWithDerived[]>(data.journeys as JourneyWithDerived[]);
+	let journeys = $state<JourneyWithDerived[]>(untrack(() => data.journeys as JourneyWithDerived[]));
 	let isCreating = $state(false);
 	let searchInput: HTMLInputElement | undefined = $state();
 

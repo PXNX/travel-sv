@@ -19,7 +19,7 @@
 	import { SaveStatus } from '#lib/ui';
 
 	import { dragHandleZone, type TransformDraggedElementFunction } from 'svelte-dnd-action';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import {
 		cacheJourney,
@@ -44,13 +44,13 @@
 	// Initialise from server data so SSR renders a complete page on a hard refresh.
 	// Effects do not run on the server, so the old $state(undefined) + $effect sync
 	// crashed in <svelte:head> when a journey page was opened directly.
-	let journey: typeof data.journey = $state(data.journey);
-	let journeyStops = $state<Stop[]>(data.stops as Stop[]);
-	let journeySegments = $state<Segment[]>(data.segments as Segment[]);
+	let journey: typeof data.journey = $state(untrack(() => data.journey));
+	let journeyStops = $state<Stop[]>(untrack(() => data.stops as Stop[]));
+	let journeySegments = $state<Segment[]>(untrack(() => data.segments as Segment[]));
 
 	let editingTitle = $state(false);
-	let titleInput = $state(data.journey.title);
-	let startDatetime = $state(data.journey.startDatetime ?? '');
+	let titleInput = $state(untrack(() => data.journey.title));
+	let startDatetime = $state(untrack(() => data.journey.startDatetime ?? ''));
 
 	let saveStatus = $state<'idle' | 'saving' | 'saved'>('idle');
 	let saveTimer: ReturnType<typeof setTimeout>;
@@ -68,8 +68,8 @@
 	let shareUrl = $state<string | null>(null);
 	let showMap = $state(false);
 	let showTransitSettings = $state(false);
-	let minimumTransferMinutes = $state(data.journey.minimumTransferMinutes ?? 5);
-	let deutschlandticketOnly = $state(data.journey.deutschlandticketOnly ?? true);
+	let minimumTransferMinutes = $state(untrack(() => data.journey.minimumTransferMinutes ?? 5));
+	let deutschlandticketOnly = $state(untrack(() => data.journey.deutschlandticketOnly ?? true));
 	let savingTransitSettings = $state(false);
 	let isOffline = $state(false);
 	let computingSegmentId = $state<number | null>(null);
@@ -102,7 +102,7 @@
 	let isRecomputing = $state(false);
 
 	let dndItems = $state<(Stop & { id: number })[]>(
-		[...(data.stops as Stop[])].sort((a, b) => a.orderIndex - b.orderIndex)
+		untrack(() => [...(data.stops as Stop[])].sort((a, b) => a.orderIndex - b.orderIndex))
 	);
 
 	const hasTransitSegments = $derived(journeySegments.some((s) => s.mode === 'transit'));
