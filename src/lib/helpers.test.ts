@@ -3,7 +3,9 @@ import {
 	computeTotalDuration,
 	computeDerivedArrivalTimes,
 	formatDuration,
-	formatDistance
+	formatDistance,
+	toLocalDatetimeInput,
+	fromLocalDatetimeInput
 } from './helpers';
 import type { Stop, Segment } from './types';
 
@@ -301,5 +303,36 @@ describe('formatDistance', () => {
 
 	it('formats kilometers', () => {
 		expect(formatDistance(3200)).toBe('3.2 km');
+	});
+});
+
+describe('toLocalDatetimeInput', () => {
+	it('returns an empty string for missing or invalid values', () => {
+		expect(toLocalDatetimeInput(null)).toBe('');
+		expect(toLocalDatetimeInput(undefined)).toBe('');
+		expect(toLocalDatetimeInput('not a date')).toBe('');
+	});
+
+	it('formats an ISO timestamp in local time for datetime-local', () => {
+		const date = new Date(2026, 11, 12, 9, 5);
+		expect(toLocalDatetimeInput(date.toISOString())).toBe('2026-12-12T09:05');
+	});
+});
+
+describe('fromLocalDatetimeInput', () => {
+	it('returns null for empty or invalid values', () => {
+		expect(fromLocalDatetimeInput('')).toBeNull();
+		expect(fromLocalDatetimeInput(null)).toBeNull();
+		expect(fromLocalDatetimeInput('nope')).toBeNull();
+	});
+
+	it('parses a datetime-local value as local time into ISO UTC', () => {
+		const local = '2026-12-12T09:05';
+		expect(fromLocalDatetimeInput(local)).toBe(new Date(local).toISOString());
+	});
+
+	it('round-trips with toLocalDatetimeInput', () => {
+		const iso = new Date(2026, 11, 12, 18, 42).toISOString();
+		expect(fromLocalDatetimeInput(toLocalDatetimeInput(iso))).toBe(iso);
 	});
 });
