@@ -7,10 +7,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const token = event.cookies.get('session');
 
 	if (token) {
-		const result = await validateSessionToken(token);
-		if (result) {
-			event.locals.user = result.user;
-			event.locals.session = result.session;
+		try {
+			const result = await validateSessionToken(token);
+			if (result) {
+				event.locals.user = result.user;
+				event.locals.session = result.session;
+			}
+		} catch (error) {
+			// A database outage must not take down public pages: log it and
+			// continue as an anonymous visitor instead of returning a 500.
+			console.error(
+				`[request ${event.locals.requestId}] session validation failed; continuing anonymously`,
+				error
+			);
 		}
 	}
 
