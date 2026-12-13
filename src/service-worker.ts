@@ -1,4 +1,5 @@
 /// <reference types="@sveltejs/kit" />
+/// <reference lib="webworker" />
 // SvelteKit 3: $service-worker was replaced by $app/manifest, $app/env and $app/paths.
 import { assets, immutable, prerendered } from '$app/manifest';
 import { version } from '$app/env';
@@ -8,7 +9,7 @@ const CACHE = `cache-${version}`;
 const TILE_CACHE = 'map-tiles-v1';
 const TILE_LRU_CAP = 500;
 
-const ASSETS = [...immutable, ...assets, ...prerendered].map(({ path }) => resolve(path));
+const ASSETS: string[] = [...immutable, ...assets, ...prerendered].map(({ path }) => resolve(path));
 
 // T05 — Install: cache app shell (cache-first)
 self.addEventListener('install', (event) => {
@@ -55,7 +56,7 @@ self.addEventListener('fetch', (event) => {
 	event.respondWith(networkFirst(event.request));
 });
 
-function isTileRequest(url) {
+function isTileRequest(url: URL): boolean {
 	return (
 		url.hostname.includes('tile.openstreetmap.org') ||
 		url.hostname.includes('tiles.') ||
@@ -63,7 +64,7 @@ function isTileRequest(url) {
 	);
 }
 
-async function handleTileRequest(request) {
+async function handleTileRequest(request: Request): Promise<Response> {
 	const cache = await caches.open(TILE_CACHE);
 	const cached = await cache.match(request);
 	if (cached) return cached;
@@ -80,7 +81,7 @@ async function handleTileRequest(request) {
 	}
 }
 
-async function enforceTileLRU(cache) {
+async function enforceTileLRU(cache: Cache): Promise<void> {
 	const keys = await cache.keys();
 	if (keys.length >= TILE_LRU_CAP) {
 		const toDelete = keys.length - TILE_LRU_CAP + 1;
@@ -90,7 +91,7 @@ async function enforceTileLRU(cache) {
 	}
 }
 
-async function networkFirst(request) {
+async function networkFirst(request: Request): Promise<Response> {
 	const cache = await caches.open(CACHE);
 	try {
 		const response = await fetch(request);
