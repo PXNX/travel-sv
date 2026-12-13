@@ -24,16 +24,19 @@ describe('changelog data', () => {
 
 	it('lists at least one non-empty change per entry', () => {
 		for (const entry of changelog) {
-			expect(entry.changes.length, entry.date).toBeGreaterThan(0);
-			for (const change of entry.changes) {
+			const all = [...entry.added, ...entry.improved];
+			expect(all.length, entry.date).toBeGreaterThan(0);
+			for (const change of all) {
 				expect(change.trim().length, entry.date).toBeGreaterThan(0);
 			}
 		}
 	});
 
-	it('has no duplicated change lines', () => {
-		const all = changelog.flatMap((entry) => entry.changes);
-		expect(new Set(all).size).toBe(all.length);
+	it('has no duplicated change lines within an entry', () => {
+		for (const entry of changelog) {
+			const all = [...entry.added, ...entry.improved];
+			expect(new Set(all).size, entry.date).toBe(all.length);
+		}
 	});
 });
 

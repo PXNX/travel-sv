@@ -7,6 +7,17 @@
 
 <svelte:head><title>Changelog — Travel Planner</title></svelte:head>
 
+{#snippet changeList(items: string[], marker: string, tone: string)}
+	<ul class="mt-1.5 space-y-1.5">
+		{#each items as change (change)}
+			<li class="flex gap-2 text-sm leading-relaxed text-[#1b2b3a]/80">
+				<span aria-hidden="true" class="mt-0.5 {tone}">{marker}</span>
+				<span>{change}</span>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <PageHeader title="Changelog" subtitle="Everything that changed" backHref="/" />
 
 <main class="travel-page pb-8">
@@ -37,14 +48,14 @@
 									{entry.title}
 								</h2>
 							{/if}
-							<ul class="mt-2 space-y-1.5">
-								{#each entry.changes as change (change)}
-									<li class="flex gap-2 text-sm leading-relaxed text-[#1b2b3a]/80">
-										<span aria-hidden="true" class="mt-0.5 text-[#c98a1f]">◆</span>
-										<span>{change}</span>
-									</li>
-								{/each}
-							</ul>
+							{#if entry.added.length > 0}
+								<h3 class="paper-eyebrow mt-3 text-[10px] text-[#2f7d58]">New</h3>
+								{@render changeList(entry.added, '＋', 'text-[#2f7d58]')}
+							{/if}
+							{#if entry.improved.length > 0}
+								<h3 class="paper-eyebrow mt-3 text-[10px]">Improved</h3>
+								{@render changeList(entry.improved, '◆', 'text-[#c98a1f]')}
+							{/if}
 						</div>
 						{#if i < changelogByDate.length - 1}
 							<hr />
