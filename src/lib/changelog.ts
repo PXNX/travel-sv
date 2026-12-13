@@ -19,7 +19,11 @@ export const changelog: ChangelogEntry[] = [
 		title: 'Settings and a cleaner navigation',
 		changes: [
 			'Added a settings page with your account, the changelog and the privacy policy.',
-			'Navigation is a left sidebar on desktop; on phones the home page links every section, so there is no bottom bar.'
+			'Navigation is a left sidebar on desktop; on phones the home page links every section, so there is no bottom bar.',
+			'On phones, journey cards now give the title and station names the full width instead of squeezing them beside the route preview.',
+			'Line badges in the editor stay readable whatever colour the operator uses.',
+			'The app’s fonts are served with the app itself, so text looks the same offline.',
+			'Keyboard users can skip the navigation with a “Skip to content” link.'
 		]
 	},
 	{
