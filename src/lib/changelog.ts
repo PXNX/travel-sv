@@ -19,7 +19,7 @@ export const changelog: ChangelogEntry[] = [
 		title: 'Settings and a cleaner navigation',
 		changes: [
 			'Added a settings page with your account, the changelog and the privacy policy.',
-			'Navigation is now a left sidebar on desktop and a compact top menu on phones - the bottom bar is gone.'
+			'Navigation is a left sidebar on desktop; on phones the home page links every section, so there is no bottom bar.'
 		]
 	},
 	{

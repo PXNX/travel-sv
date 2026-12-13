@@ -13,6 +13,9 @@
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
 	import IconAutoAwesome from '~icons/material-symbols/auto-awesome-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
+	import IconRoute from '~icons/material-symbols/route-rounded';
+	import IconNewspaper from '~icons/material-symbols/newspaper-rounded';
+	import IconSettings from '~icons/material-symbols/settings-rounded';
 	import IconSearch from '~icons/material-symbols/search-rounded';
 	import IconSort from '~icons/material-symbols/sort-outline-rounded';
 	import IconClose from '~icons/material-symbols/close-rounded';
@@ -135,21 +138,42 @@
 			</div>
 		{/if}
 
-		{#if data.completedCount > 0}
+		<!-- Everything that is not a journey, reachable from the root page. -->
+		<nav aria-label="More sections" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<a
+				href="/journeys/map"
+				class="group flex items-center gap-2 border border-[#1b2b3a]/20 bg-[#fffdf7] px-3 py-2.5 text-sm font-semibold text-[#1b2b3a] transition-all hover:-translate-y-px hover:border-[#c98a1f] hover:shadow-[3px_4px_0_rgba(27,43,58,0.1)]"
+			>
+				<IconRoute class="h-4 w-4 shrink-0 text-[#2e5ea8]" />
+				<span class="min-w-0 truncate">Routes map</span>
+			</a>
 			<a
 				href="/journeys/completed"
-				class="group flex items-center justify-between border border-l-4 border-[#1b2b3a]/20 border-l-[#2f7d58] bg-[#fffdf7] px-3.5 py-3 text-sm font-semibold text-[#1b2b3a] transition-all hover:-translate-y-px hover:shadow-[3px_4px_0_rgba(27,43,58,0.1)]"
+				class="group flex items-center gap-2 border border-[#1b2b3a]/20 bg-[#fffdf7] px-3 py-2.5 text-sm font-semibold text-[#1b2b3a] transition-all hover:-translate-y-px hover:border-[#c98a1f] hover:shadow-[3px_4px_0_rgba(27,43,58,0.1)]"
 			>
-				<span class="flex items-center gap-2">
-					<IconCheckCircle class="h-5 w-5 text-[#2f7d58]" /> Completed trips
-				</span>
-				<span
-					class="text-xs font-medium text-[#a24e2c] transition-transform group-hover:translate-x-0.5"
-				>
-					{data.completedCount} archived →
-				</span>
+				<IconCheckCircle class="h-4 w-4 shrink-0 text-[#2f7d58]" />
+				<span class="min-w-0 flex-1 truncate">Completed</span>
+				{#if data.completedCount > 0}
+					<span class="badge badge-sm border-[#2f7d58]/40 text-[#2f7d58]">
+						{data.completedCount}
+					</span>
+				{/if}
 			</a>
-		{/if}
+			<a
+				href="/changelog"
+				class="group flex items-center gap-2 border border-[#1b2b3a]/20 bg-[#fffdf7] px-3 py-2.5 text-sm font-semibold text-[#1b2b3a] transition-all hover:-translate-y-px hover:border-[#c98a1f] hover:shadow-[3px_4px_0_rgba(27,43,58,0.1)]"
+			>
+				<IconNewspaper class="h-4 w-4 shrink-0 text-[#a24e2c]" />
+				<span class="min-w-0 truncate">Changelog</span>
+			</a>
+			<a
+				href="/settings"
+				class="group flex items-center gap-2 border border-[#1b2b3a]/20 bg-[#fffdf7] px-3 py-2.5 text-sm font-semibold text-[#1b2b3a] transition-all hover:-translate-y-px hover:border-[#c98a1f] hover:shadow-[3px_4px_0_rgba(27,43,58,0.1)]"
+			>
+				<IconSettings class="h-4 w-4 shrink-0 text-[#c98a1f]" />
+				<span class="min-w-0 truncate">Settings</span>
+			</a>
+		</nav>
 
 		<!-- saved journeys -->
 		<section aria-labelledby="saved-title">
