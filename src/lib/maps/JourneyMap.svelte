@@ -44,11 +44,16 @@
 		const polylines: PolylineData[] = [];
 		const transferMarkers: [number, number][] = [];
 		const allBounds: [number, number][] = [];
+		// `Map` is the sveaflet component here, so the JS collection needs its global.
+		const segmentByPair = new globalThis.Map<string, Segment>();
+		for (const segment of segments) {
+			segmentByPair.set(`${segment.fromStopId}:${segment.toStopId}`, segment);
+		}
 
 		for (let i = 0; i < sortedStops.length - 1; i++) {
 			const from = sortedStops[i];
 			const to = sortedStops[i + 1];
-			const seg = segments.find((s) => s.fromStopId === from.id && s.toStopId === to.id);
+			const seg = segmentByPair.get(`${from.id}:${to.id}`);
 			if (!seg) continue;
 
 			if (seg.mode === 'walk' && seg.walkGeometry?.length) {

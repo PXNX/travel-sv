@@ -28,6 +28,14 @@ export function computeDerivedArrivalTimes(
 	const sorted = [...stops].sort((a, b) => a.orderIndex - b.orderIndex);
 	const arrivalTimes: (Date | null)[] = [];
 
+	// Index the segments once: a linear find per stop turns this into O(stops × segments).
+	const travelByPair = new Map<string, number>();
+	for (const segment of segments) {
+		if (segment.travelDurationMinutes) {
+			travelByPair.set(`${segment.fromStopId}:${segment.toStopId}`, segment.travelDurationMinutes);
+		}
+	}
+
 	let currentTime = new Date(startDatetime);
 
 	for (let i = 0; i < sorted.length; i++) {
@@ -36,13 +44,11 @@ export function computeDerivedArrivalTimes(
 		// Add stay duration at this stop
 		currentTime = new Date(currentTime.getTime() + (sorted[i].stayDurationMinutes ?? 0) * 60000);
 
-		// Add travel duration to next stop (find segment between this stop and next)
+		// Add travel duration to next stop (segment between this stop and next)
 		if (i < sorted.length - 1) {
-			const seg = segments.find(
-				(s) => s.fromStopId === sorted[i].id && s.toStopId === sorted[i + 1].id
-			);
-			if (seg?.travelDurationMinutes) {
-				currentTime = new Date(currentTime.getTime() + seg.travelDurationMinutes * 60000);
+			const travel = travelByPair.get(`${sorted[i].id}:${sorted[i + 1].id}`);
+			if (travel) {
+				currentTime = new Date(currentTime.getTime() + travel * 60000);
 			}
 		}
 	}
