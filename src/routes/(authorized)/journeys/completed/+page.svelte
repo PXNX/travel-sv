@@ -88,7 +88,11 @@
 			{#if visibleJourneys.length > 0}
 				<div class="flex flex-col gap-2.5">
 					{#each visibleJourneys as journey, i (journey.id)}
-						<div class="animate-fade-in-up" style={`animation-delay: ${i * 55}ms`}>
+						<div
+							class="animate-fade-in-up"
+							class:list-deferred={i >= 6}
+							style={`animation-delay: ${Math.min(i, 8) * 55}ms`}
+						>
 							<JourneyCard {journey} index={i} href={`/journeys/${journey.id}`} />
 						</div>
 					{/each}

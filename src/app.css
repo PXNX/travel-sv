@@ -371,6 +371,13 @@
 	text-transform: uppercase;
 }
 
+/* Skips layout and paint for list items that start below the fold. The
+   intrinsic size reserves their space so the scrollbar does not jump. */
+@utility list-deferred {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 9rem;
+}
+
 /* Small shared tweaks, kept in the components layer so utilities still win. */
 @layer components {
 	.btn {

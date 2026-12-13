@@ -69,21 +69,30 @@
 	const totalStops = $derived(journeys.reduce((sum, j) => sum + j.stopCount, 0));
 	const totalDuration = $derived(journeys.reduce((sum, j) => sum + j.totalDurationMinutes, 0));
 
+	// Search and sort keys are derived once per journey list; typing then only
+	// runs a string includes per entry instead of rebuilding dates and case-folding.
+	const indexedJourneys = $derived(
+		journeys.map((journey) => ({
+			journey,
+			searchText: [journey.title, journey.firstStopName ?? '', journey.lastStopName ?? '']
+				.join('\n')
+				.toLocaleLowerCase(),
+			created: new Date(journey.createdAt).getTime()
+		}))
+	);
+
 	const visibleJourneys = $derived.by(() => {
 		const term = search.trim().toLocaleLowerCase();
-		const filtered = term
-			? journeys.filter(
-					(j) =>
-						j.title.toLocaleLowerCase().includes(term) ||
-						(j.firstStopName ?? '').toLocaleLowerCase().includes(term) ||
-						(j.lastStopName ?? '').toLocaleLowerCase().includes(term)
-				)
-			: [...journeys];
-		return filtered.sort((a, b) => {
-			if (sort === 'name') return a.title.localeCompare(b.title);
-			if (sort === 'duration') return b.totalDurationMinutes - a.totalDurationMinutes;
-			return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+		const matching = term
+			? indexedJourneys.filter((entry) => entry.searchText.includes(term))
+			: [...indexedJourneys];
+		matching.sort((a, b) => {
+			if (sort === 'name') return a.journey.title.localeCompare(b.journey.title);
+			if (sort === 'duration')
+				return b.journey.totalDurationMinutes - a.journey.totalDurationMinutes;
+			return b.created - a.created;
 		});
+		return matching.map((entry) => entry.journey);
 	});
 
 	function trackCreate() {
@@ -257,7 +266,8 @@
 						{#each visibleJourneys as journey, i (journey.id)}
 							<div
 								class:animate-fade-in-up={mounted}
-								style={mounted ? `animation-delay: ${i * 45}ms` : ''}
+								class:list-deferred={i >= 6}
+								style={mounted ? `animation-delay: ${Math.min(i, 8) * 45}ms` : ''}
 							>
 								<JourneyCard {journey} index={i} href={`/journeys/${journey.id}`} />
 							</div>
