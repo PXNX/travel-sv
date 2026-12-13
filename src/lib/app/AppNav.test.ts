@@ -51,3 +51,11 @@ describe('AppNav', () => {
 		expect(currentLinks('News').length).toBeGreaterThan(0);
 	});
 });
+
+describe('AppNav without a bottom dock', () => {
+	it('renders no bottom navigation bar', () => {
+		const { container } = render(AppNav, { children });
+		expect(container.querySelector('.dock')).toBeNull();
+		expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();
+	});
+});

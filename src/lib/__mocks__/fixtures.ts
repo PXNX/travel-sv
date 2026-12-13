@@ -198,13 +198,15 @@ export const journeyList: JourneyWithDerived[] = [
 export const indexData = {
 	journeys: journeyList,
 	completedCount: 2,
-	user: demoUser
+	user: demoUser,
+	requestId: 'preview'
 };
 
 export const emptyIndexData = {
 	journeys: [] as JourneyWithDerived[],
 	completedCount: 0,
-	user: { ...demoUser, id: 'demo-empty' }
+	user: { ...demoUser, id: 'demo-empty' },
+	requestId: 'preview'
 };
 
 export const editorData = {
