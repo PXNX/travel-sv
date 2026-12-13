@@ -302,7 +302,7 @@
 					<IconChevronLeft class="h-4 w-4" />
 				</button>
 				<div class="min-w-0 text-center">
-					<p class="text-[10px] font-bold tracking-[0.08em] text-[#a45e38] uppercase">
+					<p class="text-[10px] font-bold tracking-[0.08em] text-[#9a532e] uppercase">
 						Connections from
 					</p>
 					<p class="truncate text-sm font-semibold">{firstTransport.departureStation}</p>
@@ -317,7 +317,7 @@
 				</button>
 			</div>
 			{#if connectionError}
-				<p class="-mt-2 mb-3 rounded-md bg-[#a45e38]/10 px-3 py-2 text-xs text-[#7d4226]">
+				<p class="-mt-2 mb-3 rounded-md bg-[#9a532e]/10 px-3 py-2 text-xs text-[#7d4226]">
 					{connectionError}
 				</p>
 			{/if}

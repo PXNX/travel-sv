@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Segment, SegmentMode } from '#lib/types';
 	import { formatDistance, formatDuration } from '#lib/helpers';
-	import { Button, Segmented, SEGMENT_MODE_STYLES, transitColor } from '#lib/ui';
+	import { Button, Segmented, SEGMENT_MODE_STYLES, transitColor, transitTextColor } from '#lib/ui';
 	import IconWalk from '~icons/material-symbols/directions-walk-rounded';
 	import IconTrain from '~icons/material-symbols/train-outline-rounded';
 	import IconCar from '~icons/material-symbols/directions-car-outline-rounded';
@@ -66,7 +66,7 @@
 
 			{#if loading}
 				<div class="flex items-center gap-2 py-1">
-					<span class="loading loading-spinner loading-xs text-[#a45e38]"></span>
+					<span class="loading loading-spinner loading-xs text-[#9a532e]"></span>
 					<span class="text-[11px] text-[#172a45]/50">Computing connection…</span>
 				</div>
 			{:else}
@@ -85,8 +85,8 @@
 							</span>
 							{#each transitLines as line, index (index)}
 								<span
-									class="border px-1.5 py-0.5 text-[10px] leading-none font-bold text-white"
-									style={`background:${transitColor(line.product)}`}
+									class="border px-1.5 py-0.5 text-[10px] leading-none font-bold"
+									style={`background:${transitColor(line.product)}; color:${transitTextColor(line.product)}`}
 								>
 									{line.lineName ?? line.product ?? 'ÖPNV'}
 								</span>
@@ -107,14 +107,14 @@
 					{/if}
 
 					{#if segment.travelDurationMinutes}
-						<span class="border-accent border-l-[3px] pl-2.5 text-[11px] text-[#a45e38]"
+						<span class="border-accent border-l-[3px] pl-2.5 text-[11px] text-[#9a532e]"
 							>~{formatDuration(segment.travelDurationMinutes)}</span
 						>
 					{/if}
 
 					{#if onclickdetail}
 						<span
-							class="ml-auto inline-flex items-center gap-0.5 py-1 text-[10px] font-bold tracking-wide text-[#a45e38] uppercase opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+							class="ml-auto inline-flex items-center gap-0.5 py-1 text-[10px] font-bold tracking-wide text-[#9a532e] uppercase opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
 						>
 							{detailHint}
 							<IconChevronRight class="size-3" />
@@ -130,7 +130,7 @@
 					variant="ghost"
 					size="xs"
 					icon={IconAdd}
-					class="text-[11px] text-[#a45e38] transition-opacity hover:opacity-100"
+					class="text-[11px] text-[#9a532e] transition-opacity hover:opacity-100"
 					onclick={oninsert}
 				>
 					insert stop

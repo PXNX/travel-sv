@@ -583,7 +583,7 @@
 						</span>
 					{:else}
 						<button
-							class="font-display block max-w-full truncate text-left text-lg leading-tight tracking-[-0.025em] text-[#172a45] hover:text-[#a45e38] sm:text-xl"
+							class="font-display block max-w-full truncate text-left text-lg leading-tight tracking-[-0.025em] text-[#172a45] hover:text-[#9a532e] sm:text-xl"
 							onclick={() => (editingTitle = true)}>{journey.title}</button
 						>
 					{/if}
@@ -639,7 +639,7 @@
 			<SaveStatus status={saveStatus} />
 		</header>
 
-		<main class="mx-auto max-w-3xl p-4 sm:p-5 xl:max-w-5xl">
+		<main id="main" tabindex="-1" class="mx-auto max-w-3xl p-4 sm:p-5 xl:max-w-5xl">
 			{#if isReadOnly}
 				<div
 					class="mb-4 flex items-start gap-3 border border-l-4 border-[#2f7d58]/35 border-l-[#2f7d58] bg-[#f1f6f1] px-3 py-3 text-sm text-[#245e44]"
@@ -683,14 +683,14 @@
 							>
 						</div>
 					</div>
-					{#if syncError}<p class="mt-2 border-t border-[#172a45]/15 pt-2 text-xs text-[#a45e38]">
+					{#if syncError}<p class="mt-2 border-t border-[#172a45]/15 pt-2 text-xs text-[#9a532e]">
 							{syncError}
 						</p>{/if}
 				</div>
 			{/if}
 			{#if transitProviderError}
 				<div
-					class="mb-4 flex items-start justify-between gap-3 border border-[#a45e38]/35 bg-[#a45e38]/10 px-3 py-2.5 text-sm text-[#713a22]"
+					class="mb-4 flex items-start justify-between gap-3 border border-[#9a532e]/35 bg-[#9a532e]/10 px-3 py-2.5 text-sm text-[#713a22]"
 				>
 					<p>{transitProviderError}</p>
 					<button
@@ -755,7 +755,7 @@
 				<div
 					class="flex flex-col items-center gap-3 border border-dashed border-[#172a45]/30 bg-[#fffdf7]/70 py-12 text-center"
 				>
-					<IconPin class="h-10 w-10 text-[#a45e38]/60" />
+					<IconPin class="h-10 w-10 text-[#9a532e]/60" />
 					<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">A blank itinerary</p>
 					<p class="text-xs text-[#172a45]/55">Add your first stop to begin plotting the route.</p>
 				</div>
@@ -766,7 +766,7 @@
 					items: dndItems,
 					flipDurationMs: 200,
 					dragDisabled: isReadOnly,
-					dropTargetStyle: { outline: '2px dashed #a45e38', borderRadius: '0' },
+					dropTargetStyle: { outline: '2px dashed #9a532e', borderRadius: '0' },
 					transformDraggedElement
 				}}
 				onconsider={handleDndConsider}

@@ -90,14 +90,14 @@
 				<p class="font-display text-base leading-tight tracking-[-0.025em] text-[#172a45]">
 					Journeys in your pocket
 				</p>
-				<p class="mt-0.5 text-[11px] leading-snug text-[#a45e38]">
+				<p class="mt-0.5 text-[11px] leading-snug text-[#9a532e]">
 					Install for quick access and offline maps.
 				</p>
 			</div>
 
 			<button class="btn btn-primary btn-sm shrink-0" onclick={install}>Install</button>
 			<button
-				class="-mr-1 shrink-0 p-1 text-[#172a45]/45 hover:text-[#a45e38]"
+				class="-mr-1 shrink-0 p-1 text-[#172a45]/45 hover:text-[#9a532e]"
 				aria-label="Dismiss install hint"
 				onclick={dismiss}
 			>

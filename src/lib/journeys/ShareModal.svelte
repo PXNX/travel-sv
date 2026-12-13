@@ -96,7 +96,7 @@
 		</Button>
 	{:else if !isPublic}
 		<div class="flex flex-col items-center gap-2 py-6 text-center">
-			<IconLock class="size-8 text-[#a45e38]/50" />
+			<IconLock class="size-8 text-[#9a532e]/50" />
 			<p class="text-sm text-[#172a45]/55">Toggle public to generate a share link.</p>
 		</div>
 	{/if}

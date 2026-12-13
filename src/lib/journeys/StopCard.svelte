@@ -122,7 +122,7 @@
 								{stop.name}
 							{:else}
 								<button
-									class="py-0.5 text-left hover:text-[#a45e38]"
+									class="py-0.5 text-left hover:text-[#9a532e]"
 									onclick={() => (editingName = true)}
 								>
 									{stop.name}
@@ -143,7 +143,7 @@
 								label="Move stop earlier"
 								size="xs"
 								disabled={index === 0}
-								class="text-[#172a45]/40 hover:text-[#a45e38]"
+								class="text-[#172a45]/40 hover:text-[#9a532e]"
 								onclick={() => onmove?.(-1)}
 							/>
 							<IconButton
@@ -151,7 +151,7 @@
 								label="Move stop later"
 								size="xs"
 								disabled={index === total - 1}
-								class="text-[#172a45]/40 hover:text-[#a45e38]"
+								class="text-[#172a45]/40 hover:text-[#9a532e]"
 								onclick={() => onmove?.(1)}
 							/>
 						{/if}
@@ -175,10 +175,10 @@
 					role={readonly ? undefined : 'button'}
 					class="inline-flex items-center gap-1 py-1 text-[11px] text-[#172a45]/55 {readonly
 						? ''
-						: 'hover:text-[#a45e38]'}"
+						: 'hover:text-[#9a532e]'}"
 					onclick={readonly ? undefined : () => onpicklocation?.(stop)}
 				>
-					<IconPin class="size-3.5 shrink-0 text-[#a45e38]" />
+					<IconPin class="size-3.5 shrink-0 text-[#9a532e]" />
 					{stop.lat.toFixed(4)}, {stop.lon.toFixed(4)}
 				</svelte:element>
 

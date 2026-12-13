@@ -53,7 +53,7 @@
 			>
 			<span class="h-8 w-px bg-[#e6a527]"></span>
 			<span
-				class="rotate-180 text-[9px] font-bold tracking-widest text-[#a45e38]"
+				class="rotate-180 text-[9px] font-bold tracking-widest text-[#9a532e]"
 				style="writing-mode: vertical-rl">ROUTE</span
 			>
 		</div>
@@ -93,7 +93,7 @@
 			</div>
 
 			<!-- route endpoints -->
-			<div class="flex items-center gap-2 text-[12px] text-[#a45e38]">
+			<div class="flex items-center gap-2 text-[12px] text-[#9a532e]">
 				<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#172a45]"></span>
 				<span class="min-w-0 truncate">{journey.firstStopName ?? 'No stops yet'}</span>
 				<span
@@ -117,7 +117,7 @@
 		</div>
 
 		<div
-			class="flex items-center pr-3 text-[#172a45]/30 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#a45e38]"
+			class="flex items-center pr-3 text-[#172a45]/30 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#9a532e]"
 		>
 			<IconChevronRight class="size-5" />
 		</div>

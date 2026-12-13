@@ -35,7 +35,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<main class="mx-auto max-w-2xl p-4 sm:p-5">
+	<main id="main" tabindex="-1" class="mx-auto max-w-2xl p-4 sm:p-5">
 		{#if journeys.length === 0}
 			<EmptyState
 				icon={IconCheckCircle}
@@ -64,10 +64,10 @@
 			</div>
 
 			<label
-				class="mb-3 flex items-center gap-2 border border-[#172a45]/25 bg-[#fffdf7] px-3 py-2.5 focus-within:border-[#a45e38]"
+				class="mb-3 flex items-center gap-2 border border-[#172a45]/25 bg-[#fffdf7] px-3 py-2.5 focus-within:border-[#9a532e]"
 				for="completed-trip-search"
 			>
-				<IconSearch class="h-5 w-5 shrink-0 text-[#a45e38]" />
+				<IconSearch class="h-5 w-5 shrink-0 text-[#9a532e]" />
 				<input
 					id="completed-trip-search"
 					class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#172a45]/35"
@@ -76,7 +76,7 @@
 				/>
 				{#if search}
 					<button
-						class="text-[#172a45]/40 hover:text-[#a45e38]"
+						class="text-[#172a45]/40 hover:text-[#9a532e]"
 						aria-label="Clear search"
 						onclick={() => (search = '')}
 					>
@@ -100,7 +100,7 @@
 					<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">
 						No trip matches “{search}”
 					</p>
-					<p class="mt-1 text-xs text-[#a45e38]">Try a different name.</p>
+					<p class="mt-1 text-xs text-[#9a532e]">Try a different name.</p>
 					<button class="btn btn-ghost btn-sm mt-3" onclick={() => (search = '')}>
 						Clear search
 					</button>

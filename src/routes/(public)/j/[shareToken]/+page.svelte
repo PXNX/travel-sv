@@ -173,7 +173,7 @@
 
 	<main class="mx-auto max-w-2xl p-4 sm:p-5">
 		{#if journey.description}
-			<p class="border-accent animate-glide-in mb-4 border-l-[3px] pl-2.5 text-sm text-[#a45e38]">
+			<p class="border-accent animate-glide-in mb-4 border-l-[3px] pl-2.5 text-sm text-[#9a532e]">
 				{journey.description}
 			</p>
 		{/if}
@@ -200,7 +200,7 @@
 					<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3">
 						{#each facts as fact (fact.value)}
 							<span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#172a45]/65">
-								<fact.icon class="h-4 w-4 shrink-0 text-[#a45e38]" />
+								<fact.icon class="h-4 w-4 shrink-0 text-[#9a532e]" />
 								{fact.value}
 							</span>
 						{/each}
