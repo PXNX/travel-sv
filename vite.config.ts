@@ -29,5 +29,16 @@ export default defineConfig({
 	server: {
 		allowedHosts: true,
 		port: 3021
+	},
+
+	// Testing Library ships legacy-mode Svelte components. Pre-bundling them
+	// during `vite dev` fails because the app compiles in runes mode, so keep
+	// the test-only packages out of dependency optimization.
+	optimizeDeps: {
+		exclude: [
+			'@testing-library/svelte',
+			'@testing-library/svelte-core',
+			'@testing-library/jest-dom'
+		]
 	}
 });
