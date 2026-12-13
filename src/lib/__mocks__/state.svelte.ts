@@ -47,7 +47,7 @@ export const updated = $state({
 /** Set parts of the mocked page, e.g. `setPage({ url: '/journeys/map' })`. */
 export function setPage(overrides: Partial<Omit<MockPage, 'url'>> & { url?: string | URL } = {}) {
 	const { url, ...rest } = overrides;
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain URL is what $app/state exposes
+	// A plain URL is what $app/state exposes.
 	page.url = url instanceof URL ? url : new URL(url ?? '/', 'http://localhost:3021');
 	Object.assign(page, rest);
 }

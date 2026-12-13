@@ -87,8 +87,8 @@ Handy shortcut: press `/` on the planner home to focus the journey search.
 ## Quality checks
 
 ```bash
-bun fmt          # format all files (prettier --write)
-bun lint         # prettier --check + eslint
+bun fmt          # format all files with Bun's built-in formatter
+bun lint         # lint with Bun's built-in linter
 bun run check    # svelte-check
 bun run test     # vitest
 bun run build    # production build

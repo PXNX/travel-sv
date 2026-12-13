@@ -1,5 +1,11 @@
+[fmt]
+printWidth = 100
+useTabs = true
+singleQuote = true
+trailingComma = "none"
+sortTailwindcss = true
+
 [lint.rules]
-# Existing API-boundary `any`s and the Kit 3 typed-route migration are tracked
-# as warnings instead of blocking the lint run.
+# Existing API-boundary `any`s are tracked as warnings instead of blocking the
+# lint run.
 "@typescript-eslint/no-explicit-any" = "warn"
-"svelte/no-navigation-without-resolve" = "warn"
