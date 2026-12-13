@@ -41,6 +41,7 @@ export const changelog: ChangelogEntry[] = [
 			'Off-screen cards are deferred and the entrance stagger is capped.',
 			'Segment lookups are indexed and the detail modals load on demand.',
 			'Indexed segment lookups for the map and arrival times.',
+			'The changelog and privacy pages load instantly, and app updates apply without closing every tab.',
 			'Noted the smoother lists and editor in the changelog.'
 		]
 	},
