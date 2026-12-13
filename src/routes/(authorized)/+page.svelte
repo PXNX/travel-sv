@@ -100,7 +100,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="travel-page pb-8">
-	<main class="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+	<main id="main" tabindex="-1" class="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
 		<!-- masthead -->
 		<div class="animate-glide-in flex flex-wrap items-end justify-between gap-3">
 			<div>

@@ -21,7 +21,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<main class="mx-auto max-w-5xl p-4 sm:p-6">
+	<main id="main" tabindex="-1" class="mx-auto max-w-5xl p-4 sm:p-6">
 		<div class="paper-sheet animate-unfold overflow-hidden">
 			{#if browser}
 				{#await import('#lib/maps/AllJourneysMap.svelte')}

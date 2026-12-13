@@ -8,6 +8,10 @@
 
 <svelte:head><title>Error {error.status} — Travel Planner</title></svelte:head>
 
-<main class="travel-page flex min-h-[calc(100dvh-4rem)] items-center justify-center p-5 lg:p-8">
+<main
+	id="main"
+	tabindex="-1"
+	class="travel-page flex min-h-[calc(100dvh-4rem)] items-center justify-center p-5 lg:p-8"
+>
 	<ErrorPanel status={error.status} {error} />
 </main>
