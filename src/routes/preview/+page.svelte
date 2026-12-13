@@ -9,6 +9,7 @@
 	import {
 		completedData,
 		editorData,
+		demoUser,
 		emptyIndexData,
 		indexData,
 		journeyList,
@@ -19,6 +20,7 @@
 	import EditorPage from '../(authorized)/journeys/[id]/+page.svelte';
 	import CompletedPage from '../(authorized)/journeys/completed/+page.svelte';
 	import MapPage from '../(authorized)/journeys/map/+page.svelte';
+	import SettingsPage from '../(authorized)/settings/+page.svelte';
 	import SharedPage from '../(public)/j/[shareToken]/+page.svelte';
 	import LoginPage from '../(public)/auth/login/+page.svelte';
 	import ChangelogPage from '../changelog/+page.svelte';
@@ -49,6 +51,7 @@
 		{ id: 'shared', label: 'Shared' },
 		{ id: 'empty', label: 'Empty state' },
 		{ id: 'map', label: 'Routes map' },
+		{ id: 'settings', label: 'Settings' },
 		{ id: 'changelog', label: 'Changelog' },
 		{ id: 'privacy', label: 'Privacy' },
 		{ id: 'login', label: 'Login' },
@@ -70,7 +73,7 @@
 		screen = id;
 	}
 
-	const shellScreens: Screen[] = ['index', 'editor', 'completed', 'empty', 'map'];
+	const shellScreens: Screen[] = ['index', 'editor', 'completed', 'empty', 'map', 'settings'];
 </script>
 
 <svelte:head><title>UI Preview — travel-sv</title></svelte:head>
@@ -110,6 +113,8 @@
 						<CompletedPage data={completedData as any} />
 					{:else if screen === 'map'}
 						<MapPage data={{ journeys: journeyList } as any} />
+					{:else if screen === 'settings'}
+						<SettingsPage data={{ user: demoUser, requestId: 'preview' } as any} />
 					{:else}
 						<IndexPage data={emptyIndexData as any} />
 					{/if}

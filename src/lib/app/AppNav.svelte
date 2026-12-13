@@ -6,6 +6,7 @@
 	import IconRoute from '~icons/material-symbols/route-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
 	import IconNewspaper from '~icons/material-symbols/newspaper-rounded';
+	import IconSettings from '~icons/material-symbols/settings-rounded';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -14,7 +15,8 @@
 		{ href: '/', label: 'Plan', icon: IconTrain },
 		{ href: '/journeys/map', label: 'Routes', icon: IconRoute },
 		{ href: '/journeys/completed', label: 'Done', icon: IconCheckCircle },
-		{ href: '/changelog', label: 'News', icon: IconNewspaper }
+		{ href: '/changelog', label: 'News', icon: IconNewspaper },
+		{ href: '/settings', label: 'Settings', icon: IconSettings }
 	];
 
 	function isActive(href: string, pathname: string): boolean {
