@@ -59,7 +59,9 @@
 		</div>
 
 		{#if hasCoords}
-			<div class="relative w-24 shrink-0 overflow-hidden border-r border-[#172a45]/20 sm:w-32">
+			<div
+				class="relative hidden w-24 shrink-0 overflow-hidden border-r border-[#172a45]/20 sm:block sm:w-32"
+			>
 				<RouteSparkline coords={journey.stopCoords!} class="h-full w-full" />
 				<div class="absolute inset-0 bg-gradient-to-r from-transparent to-[#fffdf7]/40"></div>
 			</div>
