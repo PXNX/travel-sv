@@ -13,8 +13,6 @@
 	import { browser } from '$app/env';
 	import StopCard from '#lib/journeys/StopCard.svelte';
 	import SegmentChip from '#lib/journeys/SegmentChip.svelte';
-	import ShareModal from '#lib/journeys/ShareModal.svelte';
-	import TransitDetailModal from '#lib/journeys/TransitDetailModal.svelte';
 	import Modal from '#lib/ui/Modal.svelte';
 	import { SaveStatus } from '#lib/ui';
 
@@ -162,8 +160,18 @@
 		return { travel, stays, distance, total: travel + stays };
 	});
 
+	// Pair-keyed index: the itinerary renders one lookup per gap, and a linear
+	// find there re-scanned every segment on each drag update.
+	const segmentsByPair = $derived.by(() => {
+		const byPair = new Map<string, Segment>();
+		for (const segment of journeySegments) {
+			byPair.set(`${segment.fromStopId}:${segment.toStopId}`, segment);
+		}
+		return byPair;
+	});
+
 	function findSegment(fromId: number, toId: number): Segment | undefined {
-		return journeySegments.find((s) => s.fromStopId === fromId && s.toStopId === toId);
+		return segmentsByPair.get(`${fromId}:${toId}`);
 	}
 
 	function stopName(id: number): string {
@@ -209,12 +217,13 @@
 
 	function rebuildLocalSegments(stopsToConnect: Stop[]) {
 		const ordered = [...stopsToConnect].sort((a, b) => a.orderIndex - b.orderIndex);
+		const existing = new Map(
+			journeySegments.map((segment) => [`${segment.fromStopId}:${segment.toStopId}`, segment])
+		);
 		journeySegments = ordered.slice(1).map((stop, index) => {
 			const fromStop = ordered[index];
 			return (
-				journeySegments.find(
-					(segment) => segment.fromStopId === fromStop.id && segment.toStopId === stop.id
-				) ?? {
+				existing.get(`${fromStop.id}:${stop.id}`) ?? {
 					id: localSegmentId--,
 					journeyId: journey.id,
 					fromStopId: fromStop.id,
@@ -847,27 +856,34 @@
 	{/await}
 {/if}
 
-{#if !isReadOnly}<ShareModal
-		bind:open={showShareModal}
-		journeyTitle={journey.title}
-		isPublic={journey.isPublic}
-		{shareUrl}
-		onpublish={publishJourney}
-		onunpublish={unpublishJourney}
-	/>
+{#if browser && !isReadOnly && showShareModal}
+	{#await import('#lib/journeys/ShareModal.svelte') then { default: ShareModal }}
+		<ShareModal
+			bind:open={showShareModal}
+			journeyTitle={journey.title}
+			isPublic={journey.isPublic}
+			{shareUrl}
+			onpublish={publishJourney}
+			onunpublish={unpublishJourney}
+		/>
+	{/await}
 {/if}
 
-<TransitDetailModal
-	bind:open={showTransitDetail}
-	segment={detailSegment}
-	readonly={isReadOnly}
-	fromCoords={transitFromCoords}
-	toCoords={transitToCoords}
-	onwalkclick={handleTransitWalkClick}
-	onconnectionchange={isReadOnly ? undefined : shiftTransitConnection}
-	connectionError={transitAlternativeError}
-	{changingConnection}
-/>
+{#if browser && showTransitDetail}
+	{#await import('#lib/journeys/TransitDetailModal.svelte') then { default: TransitDetailModal }}
+		<TransitDetailModal
+			bind:open={showTransitDetail}
+			segment={detailSegment}
+			readonly={isReadOnly}
+			fromCoords={transitFromCoords}
+			toCoords={transitToCoords}
+			onwalkclick={handleTransitWalkClick}
+			onconnectionchange={isReadOnly ? undefined : shiftTransitConnection}
+			connectionError={transitAlternativeError}
+			{changingConnection}
+		/>
+	{/await}
+{/if}
 
 <Modal bind:open={showTransitSettings} title="Transit settings" icon={IconTune} size="sm">
 	<div class="space-y-5">
