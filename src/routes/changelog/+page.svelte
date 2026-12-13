@@ -9,7 +9,7 @@
 
 <PageHeader title="Changelog" subtitle="Everything that changed" backHref="/" />
 
-<main class="travel-page pb-24 lg:pb-8">
+<main class="travel-page pb-8">
 	<div class="mx-auto max-w-3xl p-4 sm:p-6">
 		{#if changelogByDate.length === 0}
 			<div class="border border-dashed border-[#1b2b3a]/30 bg-[#fffdf7]/70 px-4 py-12 text-center">

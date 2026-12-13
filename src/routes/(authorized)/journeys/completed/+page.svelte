@@ -26,7 +26,7 @@
 
 <svelte:head><title>Completed Trips</title></svelte:head>
 
-<div class="travel-page pb-24 lg:pb-8">
+<div class="travel-page pb-8">
 	<PageHeader title="Completed Trips" subtitle="A read-only record of journeys you have finished.">
 		{#snippet actions()}
 			<a href="/" class="btn btn-ghost btn-sm gap-1.5">

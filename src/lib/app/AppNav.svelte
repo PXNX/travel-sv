@@ -1,12 +1,13 @@
 <script lang="ts">
-	// Travel Planner shell: bottom dock on phones, a left rail on desktop that
-	// widens into a labelled sidebar on large screens (keeps vertical space free).
+	// Travel Planner shell: a compact top bar with a menu on phones, a left rail
+	// on desktop that widens into a labelled sidebar on large screens.
 	import { page } from '$app/state';
 	import IconTrain from '~icons/material-symbols/train-outline-rounded';
 	import IconRoute from '~icons/material-symbols/route-rounded';
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
 	import IconNewspaper from '~icons/material-symbols/newspaper-rounded';
 	import IconSettings from '~icons/material-symbols/settings-rounded';
+	import IconMenu from '~icons/material-symbols/menu-rounded';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -30,6 +31,43 @@
 </script>
 
 <div class="min-h-dvh lg:pl-20 xl:pl-56">
+	<!-- mobile top bar -->
+	<header
+		class="border-base-content/20 bg-base-100/95 sticky top-0 z-30 flex items-center gap-2 border-b px-3 py-2 backdrop-blur lg:hidden"
+	>
+		<a href="/" class="flex min-w-0 items-center gap-2" aria-label="Travel Planner home">
+			<span
+				class="border-primary bg-accent flex h-8 w-8 shrink-0 items-center justify-center border-2 text-white"
+			>
+				<IconTrain class="h-4 w-4" />
+			</span>
+			<span class="font-display truncate text-base leading-none tracking-[-0.025em]">
+				Travel Planner
+			</span>
+		</a>
+
+		<details class="dropdown dropdown-end ml-auto">
+			<summary class="btn btn-ghost btn-sm btn-square" aria-label="Open navigation">
+				<IconMenu class="h-5 w-5" />
+			</summary>
+			<ul class="menu dropdown-content rounded-box bg-base-100 z-50 mt-2 w-52 p-2 shadow-lg">
+				{#each tabs as tab (tab.href)}
+					{@const Icon = tab.icon}
+					<li>
+						<a
+							href={tab.href}
+							aria-current={active(tab.href) ? 'page' : undefined}
+							class={active(tab.href) ? 'menu-active' : ''}
+						>
+							<Icon class="h-4 w-4" />
+							{tab.label}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</details>
+	</header>
+
 	<!-- desktop rail / sidebar -->
 	<aside
 		class="border-base-content/20 bg-base-100/95 fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r backdrop-blur lg:flex xl:w-56"
@@ -40,14 +78,12 @@
 			aria-label="Travel Planner home"
 		>
 			<span
-				class="font-display border-primary bg-accent flex h-11 w-11 shrink-0 items-center justify-center border-2 text-lg tracking-[-0.025em] text-white"
+				class="border-primary bg-accent font-display flex h-11 w-11 shrink-0 items-center justify-center border-2 text-lg text-white"
 			>
 				<IconTrain class="h-6 w-6" />
 			</span>
 			<span class="hidden min-w-0 xl:block">
-				<span
-					class="font-display text-primary block truncate text-lg leading-tight tracking-[-0.025em]"
-				>
+				<span class="font-display text-primary block truncate text-lg leading-tight">
 					Travel Planner
 				</span>
 				<span class="paper-eyebrow block text-[9px]">Plan · Routes · Done</span>
@@ -87,19 +123,4 @@
 	</aside>
 
 	{@render children()}
-
-	<!-- mobile dock -->
-	<nav class="dock lg:hidden" aria-label="Main navigation">
-		{#each tabs as tab (tab.href)}
-			{@const Icon = tab.icon}
-			<a
-				href={tab.href}
-				aria-current={active(tab.href) ? 'page' : undefined}
-				class={active(tab.href) ? 'dock-active' : ''}
-			>
-				<Icon class="h-5 w-5 {active(tab.href) ? 'animate-soft-pop' : ''}" />
-				<span class="dock-label">{tab.label}</span>
-			</a>
-		{/each}
-	</nav>
 </div>

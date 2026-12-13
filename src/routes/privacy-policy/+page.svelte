@@ -8,7 +8,7 @@
 
 <PageHeader title="Privacy Policy" subtitle="How Travel Planner handles your data" backHref="/" />
 
-<main class="travel-page pb-24 lg:pb-8">
+<main class="travel-page pb-8">
 	<article class="prose prose-sm sm:prose-base mx-auto max-w-3xl px-4 py-6 sm:px-6">
 		<p>
 			<strong>Effective date:</strong> 12 December 2026<br />

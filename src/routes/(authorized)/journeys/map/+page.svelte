@@ -12,7 +12,7 @@
 
 <svelte:head><title>Route overview — Travel Planner</title></svelte:head>
 
-<div class="travel-page pb-24 lg:pb-8">
+<div class="travel-page pb-8">
 	<PageHeader title="Route overview">
 		{#snippet actions()}
 			<button class="btn btn-ghost btn-sm" onclick={() => goto('/')} aria-label="Back to planner">

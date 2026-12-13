@@ -18,9 +18,9 @@ beforeEach(() => {
 });
 
 describe('AppNav', () => {
-	it('renders the four destinations and the page content', () => {
+	it('renders the five destinations and the page content', () => {
 		render(AppNav, { children });
-		for (const name of ['Plan', 'Routes', 'Done', 'News']) {
+		for (const name of ['Plan', 'Routes', 'Done', 'News', 'Settings']) {
 			expect(screen.getAllByRole('link', { name }).length, name).toBeGreaterThan(0);
 		}
 		expect(screen.getByText('content')).toBeInTheDocument();

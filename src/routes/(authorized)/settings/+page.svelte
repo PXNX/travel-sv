@@ -16,7 +16,7 @@
 
 <PageHeader title="Settings" subtitle="Account and app" backHref="/" />
 
-<main class="travel-page pb-24 lg:pb-8">
+<main class="travel-page pb-8">
 	<div class="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
 		<section class="card paper-sheet" aria-labelledby="account-title">
 			<div class="card-body gap-4">

@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
 	{
+		date: '2026-12-13',
+		title: 'Settings and a cleaner navigation',
+		changes: [
+			'Added a settings page with your account, the changelog and the privacy policy.',
+			'Navigation is now a left sidebar on desktop and a compact top menu on phones - the bottom bar is gone.'
+		]
+	},
+	{
 		date: '2026-12-12',
 		title: 'A roomier desktop and a changelog',
 		changes: [
