@@ -2,10 +2,15 @@ import { error, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { db } from '#lib/server/db';
 import { journeys, stops, segments } from '#lib/server/schema';
-import { eq, and, asc } from 'drizzle-orm';
+import { eq, and, asc, gte, inArray, sql } from 'drizzle-orm';
 import { recomputeSegments } from '#lib/server/recomputeSegments';
 import { computeSegment, NoConfirmedTransitError } from '#lib/server/computeSegment';
+import { mapLimit } from '#lib/server/concurrency';
 import type { SegmentMode, Stop } from '#lib/types';
+
+// Upstream routing/transit services are slow; a few segments at a time keeps waits short
+// without hammering the public APIs.
+const SEGMENT_CONCURRENCY = 3;
 
 // ── helpers ─────────────────────────────────────────────────────────
 function journeyId(params: { id: string }) {
@@ -72,10 +77,17 @@ async function recomputeTransitSegments(
 		.select()
 		.from(segments)
 		.where(and(eq(segments.journeyId, id), eq(segments.mode, 'transit')));
-	for (const seg of transitSegs) {
-		const [fromStop] = await db.select().from(stops).where(eq(stops.id, seg.fromStopId));
-		const [toStop] = await db.select().from(stops).where(eq(stops.id, seg.toStopId));
-		if (!fromStop || !toStop) continue;
+	if (transitSegs.length === 0) return;
+
+	// One lookup for every stop the segments touch instead of two per segment.
+	const stopIds = [...new Set(transitSegs.flatMap((seg) => [seg.fromStopId, seg.toStopId]))];
+	const stopRows = await db.select().from(stops).where(inArray(stops.id, stopIds));
+	const stopById = new Map(stopRows.map((stop) => [stop.id, stop]));
+
+	await mapLimit(transitSegs, SEGMENT_CONCURRENCY, async (seg) => {
+		const fromStop = stopById.get(seg.fromStopId);
+		const toStop = stopById.get(seg.toStopId);
+		if (!fromStop || !toStop) return;
 		try {
 			await computeSegment(
 				fromStop as Stop,
@@ -89,7 +101,7 @@ async function recomputeTransitSegments(
 		} catch (err) {
 			console.error(`recomputeTransit seg ${seg.id} failed:`, err);
 		}
-	}
+	});
 }
 
 // ── load ────────────────────────────────────────────────────────────
@@ -153,14 +165,11 @@ export const actions = {
 		let orderIndex = form.has('orderIndex') ? parseInt(fd(form, 'orderIndex')) : undefined;
 
 		if (orderIndex !== undefined && !isNaN(orderIndex)) {
-			// shift subsequent stops
-			const toShift = await db.select().from(stops).where(eq(stops.journeyId, id));
-			for (const s of toShift.filter((s) => s.orderIndex >= orderIndex!)) {
-				await db
-					.update(stops)
-					.set({ orderIndex: s.orderIndex + 1 })
-					.where(eq(stops.id, s.id));
-			}
+			// Shift every later stop in one statement instead of one round trip per stop.
+			await db
+				.update(stops)
+				.set({ orderIndex: sql`${stops.orderIndex} + 1` })
+				.where(and(eq(stops.journeyId, id), gte(stops.orderIndex, orderIndex)));
 		} else {
 			const existing = await db
 				.select()
@@ -423,51 +432,67 @@ export const actions = {
 			})
 			.where(eq(journeys.id, id));
 
-		const stopMap = new Map<number, number>();
-		for (const [index, stop] of [...draft.stops]
-			.sort((a, b) => a.orderIndex - b.orderIndex)
-			.entries()) {
-			if (!stop.name || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) {
-				return fail(400, { error: 'Every local stop requires a name and valid coordinates.' });
-			}
-			const [inserted] = await db
-				.insert(stops)
-				.values({
-					journeyId: id,
-					name: stop.name,
-					lat: stop.lat,
-					lon: stop.lon,
-					orderIndex: index,
-					stayDurationMinutes: stop.stayDurationMinutes ?? 60,
-					notes: stop.notes || null
-				})
-				.returning();
-			stopMap.set(stop.id, inserted.id);
+		const orderedDraftStops = [...draft.stops].sort((a, b) => a.orderIndex - b.orderIndex);
+		if (
+			orderedDraftStops.some(
+				(stop) => !stop.name || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)
+			)
+		) {
+			return fail(400, { error: 'Every local stop requires a name and valid coordinates.' });
 		}
 
-		for (const segment of draft.segments) {
+		// Insert all stops with one statement (and all segments with another) instead of
+		// a database round trip per row.
+		const stopMap = new Map<number, number>();
+		if (orderedDraftStops.length > 0) {
+			const insertedStops = await db
+				.insert(stops)
+				.values(
+					orderedDraftStops.map((stop, index) => ({
+						journeyId: id,
+						name: stop.name,
+						lat: stop.lat,
+						lon: stop.lon,
+						orderIndex: index,
+						stayDurationMinutes: stop.stayDurationMinutes ?? 60,
+						notes: stop.notes || null
+					}))
+				)
+				.returning();
+			// RETURNING order is not guaranteed; orderIndex is unique per journey, so map through it.
+			const idByOrderIndex = new Map(insertedStops.map((stop) => [stop.orderIndex, stop.id]));
+			for (const [index, stop] of orderedDraftStops.entries()) {
+				const insertedId = idByOrderIndex.get(index);
+				if (insertedId !== undefined) stopMap.set(stop.id, insertedId);
+			}
+		}
+
+		const segmentRows = draft.segments.flatMap((segment) => {
 			const fromStopId = stopMap.get(segment.fromStopId);
 			const toStopId = stopMap.get(segment.toStopId);
-			if (!fromStopId || !toStopId) continue;
-			await db.insert(segments).values({
-				journeyId: id,
-				fromStopId,
-				toStopId,
-				mode: segment.mode,
-				distanceM: segment.distanceM ?? null,
-				elevationUpM: segment.elevationUpM ?? null,
-				elevationDownM: segment.elevationDownM ?? null,
-				travelDurationMinutes: segment.travelDurationMinutes ?? null,
-				transitSummary: segment.transitSummary ?? null,
-				transitLegs: segment.transitLegs ? JSON.stringify(segment.transitLegs) : null,
-				walkToStationMin: segment.walkToStationMin ?? null,
-				walkFromStationMin: segment.walkFromStationMin ?? null,
-				transfers: segment.transfers ?? null,
-				walkGeometry: segment.walkGeometry ? JSON.stringify(segment.walkGeometry) : null,
-				driveGeometry: segment.driveGeometry ? JSON.stringify(segment.driveGeometry) : null,
-				transitGeometry: segment.transitGeometry ? JSON.stringify(segment.transitGeometry) : null
-			});
-		}
+			if (!fromStopId || !toStopId) return [];
+			return [
+				{
+					journeyId: id,
+					fromStopId,
+					toStopId,
+					mode: segment.mode,
+					distanceM: segment.distanceM ?? null,
+					elevationUpM: segment.elevationUpM ?? null,
+					elevationDownM: segment.elevationDownM ?? null,
+					travelDurationMinutes: segment.travelDurationMinutes ?? null,
+					transitSummary: segment.transitSummary ?? null,
+					transitLegs: segment.transitLegs ? JSON.stringify(segment.transitLegs) : null,
+					walkToStationMin: segment.walkToStationMin ?? null,
+					walkFromStationMin: segment.walkFromStationMin ?? null,
+					transfers: segment.transfers ?? null,
+					walkGeometry: segment.walkGeometry ? JSON.stringify(segment.walkGeometry) : null,
+					driveGeometry: segment.driveGeometry ? JSON.stringify(segment.driveGeometry) : null,
+					transitGeometry: segment.transitGeometry ? JSON.stringify(segment.transitGeometry) : null
+				}
+			];
+		});
+		if (segmentRows.length > 0) await db.insert(segments).values(segmentRows);
 
 		return await fullPayload(id);
 	}

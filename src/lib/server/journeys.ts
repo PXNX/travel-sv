@@ -1,51 +1,88 @@
 import { db } from './db';
 import { journeys, stops, segments } from './schema';
-import { and, eq, asc } from 'drizzle-orm';
+import { and, eq, asc, count, inArray } from 'drizzle-orm';
+
+type JourneyRow = typeof journeys.$inferSelect;
+type StopRow = typeof stops.$inferSelect;
+type SegmentRow = typeof segments.$inferSelect;
+
+/** A journey plus the derived facts the register, archive and map views show. */
+function withDerivedFacts(
+	journey: JourneyRow,
+	journeyStops: StopRow[],
+	journeySegments: SegmentRow[]
+) {
+	const firstStop = journeyStops[0] ?? null;
+	const lastStop = journeyStops.length > 1 ? journeyStops[journeyStops.length - 1] : null;
+	let totalDurationMinutes = 0;
+	for (const stop of journeyStops) totalDurationMinutes += stop.stayDurationMinutes ?? 0;
+	for (const segment of journeySegments) totalDurationMinutes += segment.travelDurationMinutes ?? 0;
+
+	return {
+		...journey,
+		startDatetime: journey.startDatetime?.toISOString() ?? null,
+		createdAt: journey.createdAt.toISOString(),
+		updatedAt: journey.updatedAt.toISOString(),
+		firstStopName: firstStop?.name ?? null,
+		lastStopName: lastStop?.name ?? null,
+		stopCount: journeyStops.length,
+		totalDurationMinutes,
+		stopCoords: journeyStops.map((stop) => ({ lat: stop.lat, lon: stop.lon }))
+	};
+}
+
+/**
+ * Attach the derived facts to a list of journeys. Loads the stops and segments of
+ * all of them in two queries instead of doing two queries per journey.
+ */
+export async function withJourneyFacts(list: JourneyRow[]) {
+	if (list.length === 0) return [];
+	const ids = list.map((journey) => journey.id);
+
+	const [allStops, allSegments] = await Promise.all([
+		db
+			.select()
+			.from(stops)
+			.where(inArray(stops.journeyId, ids))
+			.orderBy(asc(stops.journeyId), asc(stops.orderIndex)),
+		db.select().from(segments).where(inArray(segments.journeyId, ids))
+	]);
+
+	const stopsByJourney = new Map<number, StopRow[]>();
+	for (const stop of allStops) {
+		const bucket = stopsByJourney.get(stop.journeyId);
+		if (bucket) bucket.push(stop);
+		else stopsByJourney.set(stop.journeyId, [stop]);
+	}
+	const segmentsByJourney = new Map<number, SegmentRow[]>();
+	for (const segment of allSegments) {
+		const bucket = segmentsByJourney.get(segment.journeyId);
+		if (bucket) bucket.push(segment);
+		else segmentsByJourney.set(segment.journeyId, [segment]);
+	}
+
+	return list.map((journey) =>
+		withDerivedFacts(
+			journey,
+			stopsByJourney.get(journey.id) ?? [],
+			segmentsByJourney.get(journey.id) ?? []
+		)
+	);
+}
 
 /** Active journeys with the derived facts used by the register and map views. */
 export async function listActiveJourneys(userId: string) {
-	const own = await db
-		.select()
-		.from(journeys)
-		.where(and(eq(journeys.ownerId, userId), eq(journeys.isCompleted, false)))
-		.orderBy(journeys.createdAt);
+	const [own, completed] = await Promise.all([
+		db
+			.select()
+			.from(journeys)
+			.where(and(eq(journeys.ownerId, userId), eq(journeys.isCompleted, false)))
+			.orderBy(journeys.createdAt),
+		db
+			.select({ total: count() })
+			.from(journeys)
+			.where(and(eq(journeys.ownerId, userId), eq(journeys.isCompleted, true)))
+	]);
 
-	const completed = await db
-		.select({ id: journeys.id })
-		.from(journeys)
-		.where(and(eq(journeys.ownerId, userId), eq(journeys.isCompleted, true)));
-
-	const results = await Promise.all(
-		own.map(async (journey) => {
-			const journeyStops = await db
-				.select()
-				.from(stops)
-				.where(eq(stops.journeyId, journey.id))
-				.orderBy(asc(stops.orderIndex));
-			const journeySegments = await db
-				.select()
-				.from(segments)
-				.where(eq(segments.journeyId, journey.id));
-
-			const firstStop = journeyStops[0] ?? null;
-			const lastStop = journeyStops.length > 1 ? journeyStops[journeyStops.length - 1] : null;
-			let totalDuration = 0;
-			for (const s of journeyStops) totalDuration += s.stayDurationMinutes ?? 0;
-			for (const s of journeySegments) totalDuration += s.travelDurationMinutes ?? 0;
-
-			return {
-				...journey,
-				startDatetime: journey.startDatetime?.toISOString() ?? null,
-				createdAt: journey.createdAt.toISOString(),
-				updatedAt: journey.updatedAt.toISOString(),
-				firstStopName: firstStop?.name ?? null,
-				lastStopName: lastStop?.name ?? null,
-				stopCount: journeyStops.length,
-				totalDurationMinutes: totalDuration,
-				stopCoords: journeyStops.map((s) => ({ lat: s.lat, lon: s.lon }))
-			};
-		})
-	);
-
-	return { journeys: results, completedCount: completed.length };
+	return { journeys: await withJourneyFacts(own), completedCount: completed[0]?.total ?? 0 };
 }

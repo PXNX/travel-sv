@@ -59,12 +59,15 @@ export async function computeSegment(
 	};
 
 	if (mode === 'walk') {
-		const walk = await computeOSRMWalk(fromStop, toStop);
+		// The route and its elevation come from different services and do not depend on
+		// each other, so request both at once instead of waiting for one after the other.
+		const [walk, elev] = await Promise.all([
+			computeOSRMWalk(fromStop, toStop),
+			computeElevation(fromStop, toStop)
+		]);
 		result.distanceM = walk.distanceM;
 		result.travelDurationMinutes = walk.travelDurationMinutes;
 		result.walkGeometry = walk.geometry;
-		// elevation matters for walking
-		const elev = await computeElevation(fromStop, toStop);
 		result.elevationUpM = elev.up;
 		result.elevationDownM = elev.down;
 	} else if (mode === 'drive') {
@@ -394,11 +397,15 @@ async function computeTransitHAFAS(
 	const j = candidates[0].journey;
 	const rawLegs: any[] = j.legs ?? [];
 
+	// Resolve every leg's geometry first: the legs are independent, so their (often
+	// several) upstream requests can overlap instead of being awaited one by one.
+	const legGeometry = await Promise.all(rawLegs.map(resolveLegGeometry));
+
 	// Parse legs + build geometry
 	const legs: TransitLeg[] = [];
 	const geometry: TransitGeoLeg[] = [];
 
-	for (const l of rawLegs) {
+	for (const [index, l] of rawLegs.entries()) {
 		const dep = legDeparture(l);
 		const arr = legArrival(l);
 		const durMin = dep && arr ? (new Date(arr).getTime() - new Date(dep).getTime()) / 60000 : 0;
@@ -408,36 +415,7 @@ async function computeTransitHAFAS(
 		const destLat = l.destination?.location?.latitude;
 		const destLon = l.destination?.location?.longitude;
 
-		let legCoords = coordinatesFromHafasShape(l.polyline);
-		if (legCoords.length < 2 && l.tripId) legCoords = await fetchTripGeometry(l.tripId);
-
-		// 1. GeoJSON FeatureCollection polyline (v6.db.transport.rest format)
-		if (legCoords.length < 2 && l.polyline?.features?.length) {
-			for (const f of l.polyline.features) {
-				const g = f.geometry;
-				if (g?.type === 'Point' && g.coordinates) {
-					legCoords.push([g.coordinates[1], g.coordinates[0]]);
-				} else if (g?.type === 'LineString' && g.coordinates) {
-					for (const c of g.coordinates) legCoords.push([c[1], c[0]]);
-				}
-			}
-		}
-		// 2. Encoded polyline string (Google format)
-		if (legCoords.length < 2 && typeof l.polyline === 'string') {
-			legCoords = decodePolyline(l.polyline);
-		}
-		// 3. Stopovers
-		if (legCoords.length < 2 && l.stopovers?.length) {
-			for (const s of l.stopovers) {
-				const lat = s.stop?.location?.latitude;
-				const lon = s.stop?.location?.longitude;
-				if (lat && lon) legCoords.push([lat, lon]);
-			}
-		}
-		// 4. Walking needs a real footpath; vehicle legs must never fall back to a straight line.
-		if (l.walking && legCoords.length < 2 && originLat && originLon && destLat && destLon) {
-			legCoords = await fetchWalkingGeometry(originLat, originLon, destLat, destLon);
-		}
+		const legCoords = legGeometry[index];
 
 		if (l.walking) {
 			legs.push({
@@ -518,48 +496,34 @@ async function computeTransitHAFAS(
 
 	// Walk times: from user stop coords to departure station, and from arrival station to user stop coords
 	// Use OSRM foot for accuracy, with HAFAS walking legs as fallback
-	let walkToStationMin = 0;
-	let walkFromStationMin = 0;
+	const walkingMinutes = (leg: any): number => {
+		const dep = legDeparture(leg);
+		const arr = legArrival(leg);
+		return dep && arr ? Math.round((new Date(arr).getTime() - new Date(dep).getTime()) / 60000) : 0;
+	};
 
 	// HAFAS walking leg at start?
-	if (rawLegs.length > 0 && rawLegs[0].walking) {
-		const dep = rawLegs[0].departure ?? rawLegs[0].plannedDeparture;
-		const arr = rawLegs[0].arrival ?? rawLegs[0].plannedArrival;
-		if (dep && arr)
-			walkToStationMin = Math.round((new Date(arr).getTime() - new Date(dep).getTime()) / 60000);
-	}
-	// Also compute walk from actual stop coords to the departure station
-	if (walkToStationMin === 0) {
-		const firstTransport = rawLegs.find(isTimedVehicleLeg);
-		const station = firstTransport?.origin?.location;
-		if (station?.latitude && station?.longitude)
-			walkToStationMin = await walkDurationOSRM(
-				from.lat,
-				from.lon,
-				station.latitude,
-				station.longitude
-			);
-	}
-
+	let walkToStationMin = rawLegs.length > 0 && rawLegs[0].walking ? walkingMinutes(rawLegs[0]) : 0;
 	// HAFAS walking leg at end?
-	if (rawLegs.length > 1 && rawLegs[rawLegs.length - 1].walking) {
-		const dep =
-			rawLegs[rawLegs.length - 1].departure ?? rawLegs[rawLegs.length - 1].plannedDeparture;
-		const arr = rawLegs[rawLegs.length - 1].arrival ?? rawLegs[rawLegs.length - 1].plannedArrival;
-		if (dep && arr)
-			walkFromStationMin = Math.round((new Date(arr).getTime() - new Date(dep).getTime()) / 60000);
-	}
-	if (walkFromStationMin === 0) {
-		const lastTransport = [...rawLegs].reverse().find(isTimedVehicleLeg);
-		const station = lastTransport?.destination?.location;
-		if (station?.latitude && station?.longitude)
-			walkFromStationMin = await walkDurationOSRM(
-				station.latitude,
-				station.longitude,
-				to.lat,
-				to.lon
-			);
-	}
+	let walkFromStationMin =
+		rawLegs.length > 1 && rawLegs[rawLegs.length - 1].walking
+			? walkingMinutes(rawLegs[rawLegs.length - 1])
+			: 0;
+
+	// Fill the gaps from the actual stop coords. Both ends are independent, so query them
+	// together instead of waiting for one OSRM round trip after the other.
+	const firstStation = rawLegs.find(isTimedVehicleLeg)?.origin?.location;
+	const lastStation = [...rawLegs].reverse().find(isTimedVehicleLeg)?.destination?.location;
+	const [osrmWalkTo, osrmWalkFrom] = await Promise.all([
+		walkToStationMin === 0 && firstStation?.latitude && firstStation?.longitude
+			? walkDurationOSRM(from.lat, from.lon, firstStation.latitude, firstStation.longitude)
+			: Promise.resolve(null),
+		walkFromStationMin === 0 && lastStation?.latitude && lastStation?.longitude
+			? walkDurationOSRM(lastStation.latitude, lastStation.longitude, to.lat, to.lon)
+			: Promise.resolve(null)
+	]);
+	if (osrmWalkTo !== null) walkToStationMin = osrmWalkTo;
+	if (osrmWalkFrom !== null) walkFromStationMin = osrmWalkFrom;
 
 	// Total: train time + walking
 	const firstDep = rawLegs[0]?.departure ?? rawLegs[0]?.plannedDeparture;
@@ -606,6 +570,49 @@ function coordinatesFromHafasShape(shape: any): [number, number][] {
 	};
 	collect(shape);
 	return coords;
+}
+
+/**
+ * The best geometry available for one HAFAS leg, trying the cheap inline shapes
+ * first and only then the network (trip polyline, walking route). Extracted so the
+ * legs can be resolved in parallel; each leg's fallback order stays the same.
+ */
+async function resolveLegGeometry(l: any): Promise<[number, number][]> {
+	let legCoords = coordinatesFromHafasShape(l.polyline);
+	if (legCoords.length < 2 && l.tripId) legCoords = await fetchTripGeometry(l.tripId);
+
+	// 1. GeoJSON FeatureCollection polyline (v6.db.transport.rest format)
+	if (legCoords.length < 2 && l.polyline?.features?.length) {
+		for (const f of l.polyline.features) {
+			const g = f.geometry;
+			if (g?.type === 'Point' && g.coordinates) {
+				legCoords.push([g.coordinates[1], g.coordinates[0]]);
+			} else if (g?.type === 'LineString' && g.coordinates) {
+				for (const c of g.coordinates) legCoords.push([c[1], c[0]]);
+			}
+		}
+	}
+	// 2. Encoded polyline string (Google format)
+	if (legCoords.length < 2 && typeof l.polyline === 'string') {
+		legCoords = decodePolyline(l.polyline);
+	}
+	// 3. Stopovers
+	if (legCoords.length < 2 && l.stopovers?.length) {
+		for (const s of l.stopovers) {
+			const lat = s.stop?.location?.latitude;
+			const lon = s.stop?.location?.longitude;
+			if (lat && lon) legCoords.push([lat, lon]);
+		}
+	}
+	// 4. Walking needs a real footpath; vehicle legs must never fall back to a straight line.
+	const originLat = l.origin?.location?.latitude;
+	const originLon = l.origin?.location?.longitude;
+	const destLat = l.destination?.location?.latitude;
+	const destLon = l.destination?.location?.longitude;
+	if (l.walking && legCoords.length < 2 && originLat && originLon && destLat && destLon) {
+		legCoords = await fetchWalkingGeometry(originLat, originLon, destLat, destLon);
+	}
+	return legCoords;
 }
 
 async function fetchTripGeometry(tripId: string): Promise<[number, number][]> {
