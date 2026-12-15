@@ -26,13 +26,25 @@
 	);
 
 	const bounds = $derived.by((): [[number, number], [number, number]] | null => {
-		const coords = routes.flatMap((r) => r.journey.stopCoords!);
-		if (coords.length === 0) return null;
-		const lats = coords.map((c) => c.lat);
-		const lons = coords.map((c) => c.lon);
+		// One pass over every coordinate. Spreading the lists into Math.min/max would
+		// allocate two arrays per recompute and overflow the stack on long routes.
+		let minLat = Infinity;
+		let maxLat = -Infinity;
+		let minLon = Infinity;
+		let maxLon = -Infinity;
+		for (const route of routes) {
+			for (const { lat, lon } of route.journey.stopCoords!) {
+				if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+				if (lat < minLat) minLat = lat;
+				if (lat > maxLat) maxLat = lat;
+				if (lon < minLon) minLon = lon;
+				if (lon > maxLon) maxLon = lon;
+			}
+		}
+		if (!Number.isFinite(minLat) || !Number.isFinite(minLon)) return null;
 		return [
-			[Math.min(...lats), Math.min(...lons)],
-			[Math.max(...lats), Math.max(...lons)]
+			[minLat, minLon],
+			[maxLat, maxLon]
 		];
 	});
 

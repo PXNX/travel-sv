@@ -12,15 +12,15 @@ export const load: PageServerLoad = async ({ params }) => {
 
 	if (!journey || !journey.isPublic) throw error(404, 'Journey not found');
 
-	const [owner] = await db.select().from(users).where(eq(users.id, journey.ownerId));
-
-	const journeyStops = await db
-		.select()
-		.from(stops)
-		.where(eq(stops.journeyId, journey.id))
-		.orderBy(asc(stops.orderIndex));
-
-	const rawSegments = await db.select().from(segments).where(eq(segments.journeyId, journey.id));
+	const [owner, journeyStops, rawSegments] = await Promise.all([
+		db
+			.select()
+			.from(users)
+			.where(eq(users.id, journey.ownerId))
+			.then((rows) => rows[0]),
+		db.select().from(stops).where(eq(stops.journeyId, journey.id)).orderBy(asc(stops.orderIndex)),
+		db.select().from(segments).where(eq(segments.journeyId, journey.id))
+	]);
 
 	const journeySegments = rawSegments.map((s) => ({
 		...s,
@@ -66,7 +66,7 @@ export const actions = {
 			})
 			.returning();
 
-		// Deep-copy stops and build old→new stop ID mapping
+		// Deep-copy stops and build old→new stop ID mapping, in one insert instead of one per stop.
 		const sourceStops = await db
 			.select()
 			.from(stops)
@@ -74,20 +74,35 @@ export const actions = {
 			.orderBy(asc(stops.orderIndex));
 
 		const stopIdMap = new Map<number, number>();
-		for (const s of sourceStops) {
-			const [newStop] = await db
+		if (sourceStops.length > 0) {
+			const insertedStops = await db
 				.insert(stops)
-				.values({
-					journeyId: newJourney.id,
-					name: s.name,
-					lat: s.lat,
-					lon: s.lon,
-					orderIndex: s.orderIndex,
-					stayDurationMinutes: s.stayDurationMinutes,
-					notes: s.notes
-				})
+				.values(
+					sourceStops.map((s) => ({
+						journeyId: newJourney.id,
+						name: s.name,
+						lat: s.lat,
+						lon: s.lon,
+						orderIndex: s.orderIndex,
+						stayDurationMinutes: s.stayDurationMinutes,
+						notes: s.notes
+					}))
+				)
 				.returning();
-			stopIdMap.set(s.id, newStop.id);
+
+			// RETURNING order is not guaranteed, so match through orderIndex. A queue per
+			// index keeps every source stop mapped to a distinct new row even if the old
+			// data contains duplicate indexes.
+			const newIdsByOrder = new Map<number, number[]>();
+			for (const stop of insertedStops) {
+				const queue = newIdsByOrder.get(stop.orderIndex);
+				if (queue) queue.push(stop.id);
+				else newIdsByOrder.set(stop.orderIndex, [stop.id]);
+			}
+			for (const s of sourceStops) {
+				const newId = newIdsByOrder.get(s.orderIndex)?.shift();
+				if (newId !== undefined) stopIdMap.set(s.id, newId);
+			}
 		}
 
 		// Deep-copy segments (preserves transit selections, geometry, etc.)
@@ -96,30 +111,33 @@ export const actions = {
 			.from(segments)
 			.where(eq(segments.journeyId, source.id));
 
-		for (const seg of sourceSegments) {
-			const newFromId = stopIdMap.get(seg.fromStopId);
-			const newToId = stopIdMap.get(seg.toStopId);
-			if (newFromId === undefined || newToId === undefined) continue;
+		const segmentRows = sourceSegments.flatMap((seg) => {
+			const fromStopId = stopIdMap.get(seg.fromStopId);
+			const toStopId = stopIdMap.get(seg.toStopId);
+			if (fromStopId === undefined || toStopId === undefined) return [];
 
-			await db.insert(segments).values({
-				journeyId: newJourney.id,
-				fromStopId: newFromId,
-				toStopId: newToId,
-				mode: seg.mode,
-				distanceM: seg.distanceM,
-				elevationUpM: seg.elevationUpM,
-				elevationDownM: seg.elevationDownM,
-				travelDurationMinutes: seg.travelDurationMinutes,
-				transitSummary: seg.transitSummary,
-				transitLegs: seg.transitLegs,
-				walkToStationMin: seg.walkToStationMin,
-				walkFromStationMin: seg.walkFromStationMin,
-				transfers: seg.transfers,
-				walkGeometry: seg.walkGeometry,
-				driveGeometry: seg.driveGeometry,
-				transitGeometry: seg.transitGeometry
-			});
-		}
+			return [
+				{
+					journeyId: newJourney.id,
+					fromStopId,
+					toStopId,
+					mode: seg.mode,
+					distanceM: seg.distanceM,
+					elevationUpM: seg.elevationUpM,
+					elevationDownM: seg.elevationDownM,
+					travelDurationMinutes: seg.travelDurationMinutes,
+					transitSummary: seg.transitSummary,
+					transitLegs: seg.transitLegs,
+					walkToStationMin: seg.walkToStationMin,
+					walkFromStationMin: seg.walkFromStationMin,
+					transfers: seg.transfers,
+					walkGeometry: seg.walkGeometry,
+					driveGeometry: seg.driveGeometry,
+					transitGeometry: seg.transitGeometry
+				}
+			];
+		});
+		if (segmentRows.length > 0) await db.insert(segments).values(segmentRows);
 
 		redirect(303, `/journeys/${newJourney.id}`);
 	}
