@@ -72,7 +72,7 @@
 				<div class="min-w-0">
 					<p class="paper-eyebrow text-[9px]">{startDateFormatted}</p>
 					<h2
-						class="font-display truncate text-xl leading-tight tracking-[-0.025em] text-[#172a45]"
+						class="font-display truncate pb-0.5 text-xl leading-tight tracking-[-0.025em] text-[#172a45]"
 					>
 						{journey.title}
 					</h2>

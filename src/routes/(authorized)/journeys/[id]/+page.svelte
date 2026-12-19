@@ -581,7 +581,7 @@
 					/>
 				{:else if isReadOnly}
 					<span
-						class="font-display block truncate text-lg leading-tight tracking-[-0.025em] text-[#172a45] sm:text-xl"
+						class="font-display block truncate pb-0.5 text-lg leading-tight tracking-[-0.025em] text-[#172a45] sm:text-xl"
 					>
 						{journey.title}
 					</span>
