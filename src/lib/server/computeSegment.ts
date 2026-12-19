@@ -1,6 +1,7 @@
 import { db } from './db';
 import { segments } from './schema';
 import { eq, and } from 'drizzle-orm';
+import { fetchUpstream } from './telemetry';
 import type { Stop, SegmentMode, TransitLeg } from '#lib/types';
 
 const DE_LAT_MIN = 47.2;
@@ -140,7 +141,9 @@ export async function computeSegment(
 async function computeOSRMWalk(from: Stop, to: Stop) {
 	try {
 		const url = `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
+		const res = await fetchUpstream('osrm-foot', url, {
+			signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS)
+		});
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) {
 			const route = data.routes[0];
@@ -171,7 +174,9 @@ async function computeOSRMWalk(from: Stop, to: Stop) {
 async function computeOSRMDrive(from: Stop, to: Stop) {
 	try {
 		const url = `https://router.project-osrm.org/route/v1/car/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
+		const res = await fetchUpstream('osrm-car', url, {
+			signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS)
+		});
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) {
 			const route = data.routes[0];
@@ -342,9 +347,8 @@ async function computeTransitHAFAS(
 	}
 
 	const url = `https://v6.db.transport.rest/journeys?${params}`;
-	console.log('HAFAS request:', url);
 
-	const res = await fetch(url, {
+	const res = await fetchUpstream('hafas', url, {
 		headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' },
 		signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
 	});
@@ -624,7 +628,8 @@ async function resolveLegGeometry(l: any): Promise<[number, number][]> {
 
 async function fetchTripGeometry(tripId: string): Promise<[number, number][]> {
 	try {
-		const res = await fetch(
+		const res = await fetchUpstream(
+			'hafas-trip',
 			`https://v6.db.transport.rest/trips/${encodeURIComponent(tripId)}?polyline=true&stopovers=true`,
 			{
 				headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' },
@@ -655,7 +660,8 @@ async function fetchWalkingGeometry(
 	toLon: number
 ): Promise<[number, number][]> {
 	try {
-		const res = await fetch(
+		const res = await fetchUpstream(
+			'osrm-foot',
 			`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson`,
 			{ signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) }
 		);
@@ -690,13 +696,17 @@ async function computeTransitTransitous(
 		directModes: '',
 		detailedLegs: 'true'
 	});
-	const res = await fetch(`https://api.transitous.org/api/v6/plan?${params}`, {
-		headers: {
-			Accept: 'application/json',
-			'User-Agent': 'travel-sv/1.0 (https://github.com/PXNX/travel-sv)'
-		},
-		signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
-	});
+	const res = await fetchUpstream(
+		'transitous',
+		`https://api.transitous.org/api/v6/plan?${params}`,
+		{
+			headers: {
+				Accept: 'application/json',
+				'User-Agent': 'travel-sv/1.0 (https://github.com/PXNX/travel-sv)'
+			},
+			signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
+		}
+	);
 	if (!res.ok) throw new Error(`Transitous ${res.status}`);
 
 	const data = await res.json();
@@ -801,7 +811,9 @@ async function walkDurationOSRM(
 ): Promise<number> {
 	try {
 		const url = `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=false`;
-		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
+		const res = await fetchUpstream('osrm-foot', url, {
+			signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS)
+		});
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) return Math.round(data.routes[0].duration / 60);
 	} catch {
@@ -814,7 +826,9 @@ async function walkDurationOSRM(
 async function computeElevation(from: Stop, to: Stop): Promise<{ up: number; down: number }> {
 	try {
 		const url = `https://api.open-elevation.com/api/v1/lookup?locations=${from.lat},${from.lon}|${to.lat},${to.lon}`;
-		const res = await fetch(url, { signal: AbortSignal.timeout(ELEVATION_TIMEOUT_MS) });
+		const res = await fetchUpstream('elevation', url, {
+			signal: AbortSignal.timeout(ELEVATION_TIMEOUT_MS)
+		});
 		const data = await res.json();
 		if (data.results?.length === 2) {
 			const diff = data.results[1].elevation - data.results[0].elevation;
