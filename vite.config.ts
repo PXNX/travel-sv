@@ -22,7 +22,9 @@ export default defineConfig({
 		tailwindcss(),
 		Icons({
 			compiler: 'svelte',
-			autoInstall: true
+			// Fail loudly on a missing icon set instead of silently installing
+			// packages mid-build (slow and impossible in CI/offline).
+			autoInstall: false
 		})
 	],
 
