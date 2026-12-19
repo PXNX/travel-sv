@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { db } from '#lib/server/db';
 import { journeys, stops, segments } from '#lib/server/schema';
-import { eq, and, asc, gte, inArray, sql } from 'drizzle-orm';
+import { eq, and, asc, desc, gte, inArray, sql } from 'drizzle-orm';
 import { recomputeSegments } from '#lib/server/recomputeSegments';
 import { computeSegment, NoConfirmedTransitError } from '#lib/server/computeSegment';
 import { mapLimit } from '#lib/server/concurrency';
@@ -38,14 +38,20 @@ function fd(form: FormData, key: string): string {
 	return (form.get(key) as string) ?? '';
 }
 
-async function fullPayload(id: number) {
-	const [journey] = await db.select().from(journeys).where(eq(journeys.id, id));
-	const journeyStops = await db
-		.select()
-		.from(stops)
-		.where(eq(stops.journeyId, id))
-		.orderBy(asc(stops.orderIndex));
-	const rawSegments = await db.select().from(segments).where(eq(segments.journeyId, id));
+async function fullPayload(id: number, preloadedJourney?: typeof journeys.$inferSelect) {
+	// Callers that already loaded (and ownership-checked) the journey row pass it in,
+	// and stops/segments are independent reads, so every query runs in parallel.
+	const [journey, journeyStops, rawSegments] = await Promise.all([
+		preloadedJourney
+			? Promise.resolve(preloadedJourney)
+			: db
+					.select()
+					.from(journeys)
+					.where(eq(journeys.id, id))
+					.then((rows) => rows[0]),
+		db.select().from(stops).where(eq(stops.journeyId, id)).orderBy(asc(stops.orderIndex)),
+		db.select().from(segments).where(eq(segments.journeyId, id))
+	]);
 
 	// Deserialize JSON text columns into real objects
 	const journeySegments = rawSegments.map((s) => ({
@@ -107,8 +113,8 @@ async function recomputeTransitSegments(
 // ── load ────────────────────────────────────────────────────────────
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const id = journeyId(params);
-	await ownedJourney(id, locals.user!.id);
-	const payload = await fullPayload(id);
+	const journey = await ownedJourney(id, locals.user!.id);
+	const payload = await fullPayload(id, journey);
 	return { ...payload, user: locals.user };
 };
 
@@ -117,7 +123,7 @@ export const actions = {
 	/* ── journey fields ───────────────────────────────────────────── */
 	updateJourney: async ({ params, request, locals }) => {
 		const id = journeyId(params);
-		await mutableOwnedJourney(id, locals.user!.id);
+		const journey = await mutableOwnedJourney(id, locals.user!.id);
 		const form = await request.formData();
 
 		const updates: Record<string, unknown> = { updatedAt: new Date() };
@@ -141,7 +147,6 @@ export const actions = {
 			typeof updates.minimumTransferMinutes === 'number' ||
 			typeof updates.deutschlandticketOnly === 'boolean'
 		) {
-			const journey = await ownedJourney(id, locals.user!.id);
 			await recomputeTransitSegments(
 				id,
 				journey.minimumTransferMinutes,
@@ -171,26 +176,30 @@ export const actions = {
 				.set({ orderIndex: sql`${stops.orderIndex} + 1` })
 				.where(and(eq(stops.journeyId, id), gte(stops.orderIndex, orderIndex)));
 		} else {
-			const existing = await db
-				.select()
+			const [last] = await db
+				.select({ orderIndex: stops.orderIndex })
 				.from(stops)
 				.where(eq(stops.journeyId, id))
-				.orderBy(asc(stops.orderIndex));
-			orderIndex = existing.length > 0 ? existing[existing.length - 1].orderIndex + 1 : 0;
+				.orderBy(desc(stops.orderIndex))
+				.limit(1);
+			orderIndex = last ? last.orderIndex + 1 : 0;
 		}
 
-		await db.insert(stops).values({
-			journeyId: id,
-			name,
-			lat,
-			lon,
-			orderIndex,
-			stayDurationMinutes: parseInt(fd(form, 'stayDurationMinutes') || '60') || 60,
-			notes: fd(form, 'notes') || null
-		});
+		const [inserted] = await db
+			.insert(stops)
+			.values({
+				journeyId: id,
+				name,
+				lat,
+				lon,
+				orderIndex,
+				stayDurationMinutes: parseInt(fd(form, 'stayDurationMinutes') || '60') || 60,
+				notes: fd(form, 'notes') || null
+			})
+			.returning({ id: stops.id });
 
 		await db.update(journeys).set({ updatedAt: new Date() }).where(eq(journeys.id, id));
-		await recomputeSegments(id);
+		await recomputeSegments(id, { affectedStopIds: inserted ? [inserted.id] : [] });
 		return await fullPayload(id);
 	},
 
@@ -218,7 +227,7 @@ export const actions = {
 		await db.update(journeys).set({ updatedAt: new Date() }).where(eq(journeys.id, id));
 
 		const locationChanged = form.has('lat') || form.has('lon');
-		if (locationChanged) await recomputeSegments(id);
+		if (locationChanged) await recomputeSegments(id, { affectedStopIds: [stopId] });
 
 		return await fullPayload(id);
 	},
@@ -232,7 +241,9 @@ export const actions = {
 
 		await db.delete(stops).where(and(eq(stops.id, stopId), eq(stops.journeyId, id)));
 		await db.update(journeys).set({ updatedAt: new Date() }).where(eq(journeys.id, id));
-		await recomputeSegments(id);
+		// Remaining adjacencies keep their valid segment and new ones have none yet,
+		// so nothing needs a forced recompute - only missing pairs are computed.
+		await recomputeSegments(id, { affectedStopIds: [] });
 		return await fullPayload(id);
 	},
 
@@ -243,24 +254,25 @@ export const actions = {
 		const form = await request.formData();
 		const stopIds: number[] = JSON.parse(fd(form, 'stopIds'));
 
-		await Promise.all(
-			stopIds.map((sid, idx) =>
-				db
-					.update(stops)
-					.set({ orderIndex: idx })
-					.where(and(eq(stops.id, sid), eq(stops.journeyId, id)))
-			)
+		const values = sql.join(
+			stopIds.map((sid, idx) => sql`(${sid}, ${idx})`),
+			sql`, `
+		);
+		await db.execute(
+			sql`UPDATE stops SET order_index = v.idx FROM (VALUES ${values}) AS v(id, idx)
+			    WHERE stops.id = v.id AND stops.journey_id = ${id}`
 		);
 
 		await db.update(journeys).set({ updatedAt: new Date() }).where(eq(journeys.id, id));
-		await recomputeSegments(id);
+		// Pairs that stay adjacent keep their segment; new adjacencies have none yet.
+		await recomputeSegments(id, { affectedStopIds: [] });
 		return await fullPayload(id);
 	},
 
 	/* ── change segment mode (walk / transit / drive) ─────────────── */
 	changeSegmentMode: async ({ params, request, locals }) => {
 		const id = journeyId(params);
-		await mutableOwnedJourney(id, locals.user!.id);
+		const journey = await mutableOwnedJourney(id, locals.user!.id);
 		const form = await request.formData();
 		const segmentId = parseInt(fd(form, 'segmentId'));
 		const mode = fd(form, 'mode') as SegmentMode;
@@ -273,12 +285,15 @@ export const actions = {
 			.where(and(eq(segments.id, segmentId), eq(segments.journeyId, id)));
 		if (!seg) return fail(404, { error: 'segment not found' });
 
-		// Fetch the two stops this segment connects
-		const [fromStop] = await db.select().from(stops).where(eq(stops.id, seg.fromStopId));
-		const [toStop] = await db.select().from(stops).where(eq(stops.id, seg.toStopId));
+		// Fetch the two stops this segment connects with one query.
+		const stopRows = await db
+			.select()
+			.from(stops)
+			.where(inArray(stops.id, [seg.fromStopId, seg.toStopId]));
+		const fromStop = stopRows.find((stop) => stop.id === seg.fromStopId);
+		const toStop = stopRows.find((stop) => stop.id === seg.toStopId);
 
 		if (fromStop && toStop) {
-			const journey = await ownedJourney(id, locals.user!.id);
 			try {
 				await computeSegment(
 					fromStop as Stop,
@@ -332,9 +347,8 @@ export const actions = {
 	/* ── recompute only transit segments (after stay-time / start-time change) ─ */
 	recomputeTransit: async ({ params, locals }) => {
 		const id = journeyId(params);
-		await mutableOwnedJourney(id, locals.user!.id);
+		const journey = await mutableOwnedJourney(id, locals.user!.id);
 
-		const journey = await ownedJourney(id, locals.user!.id);
 		await recomputeTransitSegments(
 			id,
 			journey.minimumTransferMinutes,
@@ -358,8 +372,12 @@ export const actions = {
 			.where(and(eq(segments.id, segmentId), eq(segments.journeyId, id)));
 		if (!segment || segment.mode !== 'transit')
 			return fail(404, { error: 'transit segment not found' });
-		const [fromStop] = await db.select().from(stops).where(eq(stops.id, segment.fromStopId));
-		const [toStop] = await db.select().from(stops).where(eq(stops.id, segment.toStopId));
+		const stopRows = await db
+			.select()
+			.from(stops)
+			.where(inArray(stops.id, [segment.fromStopId, segment.toStopId]));
+		const fromStop = stopRows.find((stop) => stop.id === segment.fromStopId);
+		const toStop = stopRows.find((stop) => stop.id === segment.toStopId);
 		const legs = segment.transitLegs
 			? (JSON.parse(segment.transitLegs) as { type?: string; departure?: string }[])
 			: [];
@@ -410,89 +428,97 @@ export const actions = {
 			return fail(400, { error: 'The local journey snapshot is incomplete.' });
 		}
 
-		await db.delete(segments).where(eq(segments.journeyId, id));
-		await db.delete(stops).where(eq(stops.journeyId, id));
-		await db
-			.update(journeys)
-			.set({
-				title: draft.journey.title || cloudJourney.title,
-				description: draft.journey.description || null,
-				startDatetime: draft.journey.startDatetime ? new Date(draft.journey.startDatetime) : null,
-				minimumTransferMinutes: Math.max(
-					0,
-					Math.min(
-						30,
-						Number(draft.journey.minimumTransferMinutes ?? cloudJourney.minimumTransferMinutes)
-					)
-				),
-				deutschlandticketOnly:
-					draft.journey.deutschlandticketOnly ?? cloudJourney.deutschlandticketOnly,
-				isCompleted: draft.journey.isCompleted === true,
-				updatedAt: new Date()
-			})
-			.where(eq(journeys.id, id));
-
 		const orderedDraftStops = [...draft.stops].sort((a, b) => a.orderIndex - b.orderIndex);
 		if (
 			orderedDraftStops.some(
 				(stop) => !stop.name || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)
 			)
 		) {
+			// Validate before touching the cloud copy: a rejected snapshot must not wipe it.
 			return fail(400, { error: 'Every local stop requires a name and valid coordinates.' });
 		}
 
-		// Insert all stops with one statement (and all segments with another) instead of
-		// a database round trip per row.
-		const stopMap = new Map<number, number>();
-		if (orderedDraftStops.length > 0) {
-			const insertedStops = await db
-				.insert(stops)
-				.values(
-					orderedDraftStops.map((stop, index) => ({
-						journeyId: id,
-						name: stop.name,
-						lat: stop.lat,
-						lon: stop.lon,
-						orderIndex: index,
-						stayDurationMinutes: stop.stayDurationMinutes ?? 60,
-						notes: stop.notes || null
-					}))
-				)
-				.returning();
-			// RETURNING order is not guaranteed; orderIndex is unique per journey, so map through it.
-			const idByOrderIndex = new Map(insertedStops.map((stop) => [stop.orderIndex, stop.id]));
-			for (const [index, stop] of orderedDraftStops.entries()) {
-				const insertedId = idByOrderIndex.get(index);
-				if (insertedId !== undefined) stopMap.set(stop.id, insertedId);
-			}
-		}
+		// One transaction so a failure halfway through cannot leave the journey without stops.
+		await db.transaction(async (tx) => {
+			await tx.delete(segments).where(eq(segments.journeyId, id));
+			await tx.delete(stops).where(eq(stops.journeyId, id));
+			await tx
+				.update(journeys)
+				.set({
+					title: draft.journey!.title || cloudJourney.title,
+					description: draft.journey!.description || null,
+					startDatetime: draft.journey!.startDatetime
+						? new Date(draft.journey!.startDatetime)
+						: null,
+					minimumTransferMinutes: Math.max(
+						0,
+						Math.min(
+							30,
+							Number(draft.journey!.minimumTransferMinutes ?? cloudJourney.minimumTransferMinutes)
+						)
+					),
+					deutschlandticketOnly:
+						draft.journey!.deutschlandticketOnly ?? cloudJourney.deutschlandticketOnly,
+					isCompleted: draft.journey!.isCompleted === true,
+					updatedAt: new Date()
+				})
+				.where(eq(journeys.id, id));
 
-		const segmentRows = draft.segments.flatMap((segment) => {
-			const fromStopId = stopMap.get(segment.fromStopId);
-			const toStopId = stopMap.get(segment.toStopId);
-			if (!fromStopId || !toStopId) return [];
-			return [
-				{
-					journeyId: id,
-					fromStopId,
-					toStopId,
-					mode: segment.mode,
-					distanceM: segment.distanceM ?? null,
-					elevationUpM: segment.elevationUpM ?? null,
-					elevationDownM: segment.elevationDownM ?? null,
-					travelDurationMinutes: segment.travelDurationMinutes ?? null,
-					transitSummary: segment.transitSummary ?? null,
-					transitLegs: segment.transitLegs ? JSON.stringify(segment.transitLegs) : null,
-					walkToStationMin: segment.walkToStationMin ?? null,
-					walkFromStationMin: segment.walkFromStationMin ?? null,
-					transfers: segment.transfers ?? null,
-					walkGeometry: segment.walkGeometry ? JSON.stringify(segment.walkGeometry) : null,
-					driveGeometry: segment.driveGeometry ? JSON.stringify(segment.driveGeometry) : null,
-					transitGeometry: segment.transitGeometry ? JSON.stringify(segment.transitGeometry) : null
+			// Insert all stops with one statement (and all segments with another) instead of
+			// a database round trip per row.
+			const stopMap = new Map<number, number>();
+			if (orderedDraftStops.length > 0) {
+				const insertedStops = await tx
+					.insert(stops)
+					.values(
+						orderedDraftStops.map((stop, index) => ({
+							journeyId: id,
+							name: stop.name,
+							lat: stop.lat,
+							lon: stop.lon,
+							orderIndex: index,
+							stayDurationMinutes: stop.stayDurationMinutes ?? 60,
+							notes: stop.notes || null
+						}))
+					)
+					.returning();
+				// RETURNING order is not guaranteed; orderIndex is unique per journey, so map through it.
+				const idByOrderIndex = new Map(insertedStops.map((stop) => [stop.orderIndex, stop.id]));
+				for (const [index, stop] of orderedDraftStops.entries()) {
+					const insertedId = idByOrderIndex.get(index);
+					if (insertedId !== undefined) stopMap.set(stop.id, insertedId);
 				}
-			];
+			}
+
+			const segmentRows = draft.segments!.flatMap((segment) => {
+				const fromStopId = stopMap.get(segment.fromStopId);
+				const toStopId = stopMap.get(segment.toStopId);
+				if (!fromStopId || !toStopId) return [];
+				return [
+					{
+						journeyId: id,
+						fromStopId,
+						toStopId,
+						mode: segment.mode,
+						distanceM: segment.distanceM ?? null,
+						elevationUpM: segment.elevationUpM ?? null,
+						elevationDownM: segment.elevationDownM ?? null,
+						travelDurationMinutes: segment.travelDurationMinutes ?? null,
+						transitSummary: segment.transitSummary ?? null,
+						transitLegs: segment.transitLegs ? JSON.stringify(segment.transitLegs) : null,
+						walkToStationMin: segment.walkToStationMin ?? null,
+						walkFromStationMin: segment.walkFromStationMin ?? null,
+						transfers: segment.transfers ?? null,
+						walkGeometry: segment.walkGeometry ? JSON.stringify(segment.walkGeometry) : null,
+						driveGeometry: segment.driveGeometry ? JSON.stringify(segment.driveGeometry) : null,
+						transitGeometry: segment.transitGeometry
+							? JSON.stringify(segment.transitGeometry)
+							: null
+					}
+				];
+			});
+			if (segmentRows.length > 0) await tx.insert(segments).values(segmentRows);
 		});
-		if (segmentRows.length > 0) await db.insert(segments).values(segmentRows);
 
 		return await fullPayload(id);
 	}

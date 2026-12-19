@@ -113,9 +113,14 @@ async function run() {
 	// Indexes
 	await sql`CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions"("user_id")`;
 	await sql`CREATE INDEX IF NOT EXISTS "idx_journeys_owner_id" ON "journeys"("owner_id")`;
-	await sql`CREATE INDEX IF NOT EXISTS "idx_journeys_share_token" ON "journeys"("share_token")`;
+	await sql`DROP INDEX IF EXISTS "idx_journeys_share_token"`;
+	await sql`CREATE UNIQUE INDEX IF NOT EXISTS "idx_journeys_share_token_unique" ON "journeys"("share_token") WHERE "share_token" IS NOT NULL`;
+	await sql`CREATE INDEX IF NOT EXISTS "idx_journeys_owner_completed_created" ON "journeys"("owner_id", "is_completed", "created_at")`;
+	await sql`CREATE INDEX IF NOT EXISTS "idx_journeys_owner_completed_updated" ON "journeys"("owner_id", "is_completed", "updated_at")`;
 	await sql`CREATE INDEX IF NOT EXISTS "idx_stops_journey_id" ON "stops"("journey_id")`;
+	await sql`CREATE INDEX IF NOT EXISTS "idx_stops_journey_order" ON "stops"("journey_id", "order_index")`;
 	await sql`CREATE INDEX IF NOT EXISTS "idx_segments_journey_id" ON "segments"("journey_id")`;
+	await sql`CREATE UNIQUE INDEX IF NOT EXISTS "idx_segments_stop_pair" ON "segments"("from_stop_id", "to_stop_id")`;
 	console.log('Indexes created.');
 
 	console.log('Schema applied successfully!');

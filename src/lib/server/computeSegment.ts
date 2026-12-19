@@ -8,6 +8,12 @@ const DE_LAT_MAX = 55.1;
 const DE_LON_MIN = 5.9;
 const DE_LON_MAX = 15.1;
 
+// Public upstream services occasionally hang. Cut them off so one request
+// cannot stall a whole segment recompute (the catch blocks fall back).
+const ROUTING_TIMEOUT_MS = 10_000;
+const TRANSIT_TIMEOUT_MS = 15_000;
+const ELEVATION_TIMEOUT_MS = 8_000;
+
 function isInGermany(lat: number, lon: number): boolean {
 	return lat >= DE_LAT_MIN && lat <= DE_LAT_MAX && lon >= DE_LON_MIN && lon <= DE_LON_MAX;
 }
@@ -134,7 +140,7 @@ export async function computeSegment(
 async function computeOSRMWalk(from: Stop, to: Stop) {
 	try {
 		const url = `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-		const res = await fetch(url);
+		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) {
 			const route = data.routes[0];
@@ -165,7 +171,7 @@ async function computeOSRMWalk(from: Stop, to: Stop) {
 async function computeOSRMDrive(from: Stop, to: Stop) {
 	try {
 		const url = `https://router.project-osrm.org/route/v1/car/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
-		const res = await fetch(url);
+		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) {
 			const route = data.routes[0];
@@ -339,7 +345,8 @@ async function computeTransitHAFAS(
 	console.log('HAFAS request:', url);
 
 	const res = await fetch(url, {
-		headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' }
+		headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' },
+		signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
 	});
 
 	if (!res.ok) {
@@ -620,7 +627,8 @@ async function fetchTripGeometry(tripId: string): Promise<[number, number][]> {
 		const res = await fetch(
 			`https://v6.db.transport.rest/trips/${encodeURIComponent(tripId)}?polyline=true&stopovers=true`,
 			{
-				headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' }
+				headers: { Accept: 'application/json', 'User-Agent': 'JourneyPlanner/1.0' },
+				signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
 			}
 		);
 		if (!res.ok) return [];
@@ -648,7 +656,8 @@ async function fetchWalkingGeometry(
 ): Promise<[number, number][]> {
 	try {
 		const res = await fetch(
-			`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson`
+			`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson`,
+			{ signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) }
 		);
 		const data = await res.json();
 		return data.code === 'Ok' && data.routes?.[0]?.geometry?.coordinates
@@ -685,7 +694,8 @@ async function computeTransitTransitous(
 		headers: {
 			Accept: 'application/json',
 			'User-Agent': 'travel-sv/1.0 (https://github.com/PXNX/travel-sv)'
-		}
+		},
+		signal: AbortSignal.timeout(TRANSIT_TIMEOUT_MS)
 	});
 	if (!res.ok) throw new Error(`Transitous ${res.status}`);
 
@@ -791,7 +801,7 @@ async function walkDurationOSRM(
 ): Promise<number> {
 	try {
 		const url = `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=false`;
-		const res = await fetch(url);
+		const res = await fetch(url, { signal: AbortSignal.timeout(ROUTING_TIMEOUT_MS) });
 		const data = await res.json();
 		if (data.code === 'Ok' && data.routes?.[0]) return Math.round(data.routes[0].duration / 60);
 	} catch {
@@ -804,7 +814,7 @@ async function walkDurationOSRM(
 async function computeElevation(from: Stop, to: Stop): Promise<{ up: number; down: number }> {
 	try {
 		const url = `https://api.open-elevation.com/api/v1/lookup?locations=${from.lat},${from.lon}|${to.lat},${to.lon}`;
-		const res = await fetch(url);
+		const res = await fetch(url, { signal: AbortSignal.timeout(ELEVATION_TIMEOUT_MS) });
 		const data = await res.json();
 		if (data.results?.length === 2) {
 			const diff = data.results[1].elevation - data.results[0].elevation;

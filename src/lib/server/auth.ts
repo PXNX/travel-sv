@@ -64,7 +64,12 @@ export async function validateSessionToken(
 
 	if (session.expiresAt.getTime() - Date.now() < 1000 * 60 * 60 * 24 * 15) {
 		const newExpiry = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30);
-		await db.update(sessions).set({ expiresAt: newExpiry }).where(eq(sessions.id, sessionId));
+		// Sliding expiry is a nice-to-have; do not put it on the request's critical path.
+		void db
+			.update(sessions)
+			.set({ expiresAt: newExpiry })
+			.where(eq(sessions.id, sessionId))
+			.catch((err) => console.error('session expiry refresh failed', err));
 		session.expiresAt = newExpiry;
 	}
 

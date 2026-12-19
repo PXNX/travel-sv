@@ -3,14 +3,18 @@ import { journeys, stops, segments } from './schema';
 import { and, eq, asc, count, inArray } from 'drizzle-orm';
 
 type JourneyRow = typeof journeys.$inferSelect;
-type StopRow = typeof stops.$inferSelect;
-type SegmentRow = typeof segments.$inferSelect;
+/** Only the stop fields the derived facts need - segment geometry stays in the database. */
+type StopFacts = Pick<
+	typeof stops.$inferSelect,
+	'journeyId' | 'name' | 'lat' | 'lon' | 'stayDurationMinutes'
+>;
+type SegmentFacts = Pick<typeof segments.$inferSelect, 'journeyId' | 'travelDurationMinutes'>;
 
 /** A journey plus the derived facts the register, archive and map views show. */
 function withDerivedFacts(
 	journey: JourneyRow,
-	journeyStops: StopRow[],
-	journeySegments: SegmentRow[]
+	journeyStops: StopFacts[],
+	journeySegments: SegmentFacts[]
 ) {
 	const firstStop = journeyStops[0] ?? null;
 	const lastStop = journeyStops.length > 1 ? journeyStops[journeyStops.length - 1] : null;
@@ -41,20 +45,32 @@ export async function withJourneyFacts(list: JourneyRow[]) {
 
 	const [allStops, allSegments] = await Promise.all([
 		db
-			.select()
+			.select({
+				journeyId: stops.journeyId,
+				name: stops.name,
+				lat: stops.lat,
+				lon: stops.lon,
+				stayDurationMinutes: stops.stayDurationMinutes
+			})
 			.from(stops)
 			.where(inArray(stops.journeyId, ids))
 			.orderBy(asc(stops.journeyId), asc(stops.orderIndex)),
-		db.select().from(segments).where(inArray(segments.journeyId, ids))
+		db
+			.select({
+				journeyId: segments.journeyId,
+				travelDurationMinutes: segments.travelDurationMinutes
+			})
+			.from(segments)
+			.where(inArray(segments.journeyId, ids))
 	]);
 
-	const stopsByJourney = new Map<number, StopRow[]>();
+	const stopsByJourney = new Map<number, StopFacts[]>();
 	for (const stop of allStops) {
 		const bucket = stopsByJourney.get(stop.journeyId);
 		if (bucket) bucket.push(stop);
 		else stopsByJourney.set(stop.journeyId, [stop]);
 	}
-	const segmentsByJourney = new Map<number, SegmentRow[]>();
+	const segmentsByJourney = new Map<number, SegmentFacts[]>();
 	for (const segment of allSegments) {
 		const bucket = segmentsByJourney.get(segment.journeyId);
 		if (bucket) bucket.push(segment);
