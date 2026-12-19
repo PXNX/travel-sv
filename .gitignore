@@ -2,3 +2,4 @@
 /build
 .svelte-kit
 .env
+bench/results/
