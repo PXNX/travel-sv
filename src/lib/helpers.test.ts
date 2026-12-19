@@ -336,3 +336,58 @@ describe('fromLocalDatetimeInput', () => {
 		expect(fromLocalDatetimeInput(toLocalDatetimeInput(iso))).toBe(iso);
 	});
 });
+
+describe('computeDerivedArrivalTimes segment matching', () => {
+	const stop = (id: number, orderIndex: number, stay = 0): Stop => ({
+		id,
+		journeyId: 1,
+		name: `Stop ${id}`,
+		lat: 0,
+		lon: 0,
+		orderIndex,
+		stayDurationMinutes: stay,
+		notes: null
+	});
+	const segment = (from: number, to: number, travel: number): Segment => ({
+		id: from * 10 + to,
+		journeyId: 1,
+		fromStopId: from,
+		toStopId: to,
+		distanceM: null,
+		elevationUpM: null,
+		elevationDownM: null,
+		travelDurationMinutes: travel,
+		mode: 'walk'
+	});
+
+	it('matches segments by stop pair, not by array order', () => {
+		const start = new Date('2024-01-01T09:00:00');
+		const stops = [stop(1, 0), stop(2, 1), stop(3, 2)];
+		// Stored out of order on purpose.
+		const segments = [segment(2, 3, 30), segment(1, 2, 45)];
+		const result = computeDerivedArrivalTimes(stops, segments, start);
+
+		expect(result[0]?.getTime()).toBe(start.getTime());
+		expect(result[1]?.getTime()).toBe(start.getTime() + 45 * 60_000);
+		expect(result[2]?.getTime()).toBe(start.getTime() + (45 + 30) * 60_000);
+	});
+
+	it('ignores segments between non-adjacent stops', () => {
+		const start = new Date('2024-01-01T09:00:00');
+		const stops = [stop(1, 0), stop(2, 1), stop(3, 2)];
+		const result = computeDerivedArrivalTimes(stops, [segment(1, 3, 90)], start);
+
+		expect(result.map((date) => date?.getTime())).toEqual([
+			start.getTime(),
+			start.getTime(),
+			start.getTime()
+		]);
+	});
+
+	it('does not mutate the stops array it was given', () => {
+		const stops = [stop(2, 1), stop(1, 0)];
+		const before = structuredClone(stops);
+		computeDerivedArrivalTimes(stops, [], new Date('2024-01-01T09:00:00'));
+		expect(stops).toEqual(before);
+	});
+});
