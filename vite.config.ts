@@ -33,6 +33,12 @@ export default defineConfig({
 		port: 3021
 	},
 
+	// Ship the newest syntax the runtime supports instead of downleveling to a
+	// baseline browser set; the app is a modern PWA with a service worker.
+	build: {
+		target: 'esnext'
+	},
+
 	// Testing Library ships legacy-mode Svelte components. Pre-bundling them
 	// during `vite dev` fails because the app compiles in runes mode, so keep
 	// the test-only packages out of dependency optimization.
