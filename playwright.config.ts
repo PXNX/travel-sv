@@ -22,7 +22,7 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		command: 'bun run build && bun run preview',
+		command: 'bun run build && bun run preview -- --port 3021 --strictPort',
 		port: 3021,
 		reuseExistingServer: !process.env.CI
 	}
