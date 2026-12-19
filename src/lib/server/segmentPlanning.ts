@@ -29,7 +29,7 @@ export function planSegmentRecompute(
 	existingSegments: ExistingSegmentFacts[],
 	affectedStopIds?: Iterable<number>
 ): PlannedSegment[] {
-	const affected = affectedStopIds ? new Set(affectedStopIds) : null;
+	const affected = affectedStopIds === undefined ? null : new Set(affectedStopIds);
 	const existingByPair = new Map<string, ExistingSegmentFacts>();
 	for (const segment of existingSegments) {
 		existingByPair.set(`${segment.fromStopId}-${segment.toStopId}`, segment);
@@ -43,7 +43,9 @@ export function planSegmentRecompute(
 		const needsCompute =
 			!existing ||
 			existing.travelDurationMinutes == null ||
-			(affected !== null && (affected.has(from.id) || affected.has(to.id)));
+			affected === null ||
+			affected.has(from.id) ||
+			affected.has(to.id);
 
 		planned.push({
 			from,
