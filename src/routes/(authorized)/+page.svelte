@@ -25,7 +25,9 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let journeys = $state<JourneyWithDerived[]>(untrack(() => data.journeys as JourneyWithDerived[]));
+	let journeys = $state.raw<JourneyWithDerived[]>(
+		untrack(() => data.journeys as JourneyWithDerived[])
+	);
 	let isCreating = $state(false);
 	let searchInput: HTMLInputElement | undefined = $state();
 
@@ -60,9 +62,19 @@
 	onMount(async () => {
 		mounted = true;
 		if (data.user?.id) {
-			const cached = await getCachedJourneyList(data.user.id);
-			if (cached && journeys.length === 0) journeys = cached as JourneyWithDerived[];
-			await cacheJourneyList(data.user.id, data.journeys);
+			const cached = (await getCachedJourneyList(data.user.id)) as JourneyWithDerived[] | null;
+			if (cached && journeys.length === 0) journeys = cached;
+			// Only rewrite the offline copy when it actually differs from what the
+			// server just sent - the write re-serializes the whole list otherwise.
+			const newest = (list: JourneyWithDerived[]) =>
+				list.reduce((max, j) => Math.max(max, new Date(j.updatedAt).getTime()), 0);
+			if (
+				!cached ||
+				cached.length !== data.journeys.length ||
+				newest(cached) !== newest(data.journeys)
+			) {
+				void cacheJourneyList(data.user.id, data.journeys);
+			}
 		}
 	});
 

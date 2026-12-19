@@ -2,7 +2,6 @@
 	// Date + time field built on daisyUI's calendar skin for the Cally web
 	// component, wrapped in a daisyUI dropdown. Value is a `datetime-local`
 	// string (`YYYY-MM-DDTHH:mm`), matching the hidden form input.
-	import { onMount } from 'svelte';
 	import IconCalendar from '~icons/material-symbols/calendar-today-rounded';
 
 	interface Props {
@@ -15,9 +14,16 @@
 	let ready = $state(false);
 	let details = $state<HTMLDetailsElement>();
 
-	onMount(() => {
+	// The calendar is only needed once the dropdown is opened; loading it on
+	// mount made every planner visit fetch the cally chunk.
+	function loadCalendar() {
+		if (ready) return;
 		import('cally').then(() => (ready = true)).catch(() => (ready = false));
-	});
+	}
+
+	function onToggle(event: Event) {
+		if ((event.currentTarget as HTMLDetailsElement).open) loadCalendar();
+	}
 
 	const datePart = $derived(value.includes('T') ? value.slice(0, 10) : value);
 	const timePart = $derived(value.includes('T') ? value.slice(11, 16) : '');
@@ -49,7 +55,7 @@
 	}
 </script>
 
-<details bind:this={details} class="dropdown w-full">
+<details bind:this={details} class="dropdown w-full" ontoggle={onToggle}>
 	<summary class="input w-full cursor-pointer list-none items-center gap-2" aria-label={label}>
 		<IconCalendar class="text-secondary h-4 w-4 shrink-0" />
 		<span class="grow truncate text-left text-sm {value ? '' : 'opacity-40'}">{display}</span>

@@ -3,7 +3,6 @@
 	import type { Stop, Segment } from '#lib/types';
 	import { computeDerivedArrivalTimes, formatDuration, formatDistance } from '#lib/helpers';
 	import SegmentChip from '#lib/journeys/SegmentChip.svelte';
-	import TransitDetailModal from '#lib/journeys/TransitDetailModal.svelte';
 	import { PageHeader } from '#lib/ui';
 	import { enhance } from '$app/forms';
 	import { browser } from '$app/env';
@@ -66,34 +65,40 @@
 			: [])
 	]);
 
+	const stopsById = $derived(new Map(sortedStops.map((stop) => [stop.id, stop])));
+	const segmentsByPair = $derived(
+		new Map(
+			journeySegments.map((segment) => [`${segment.fromStopId}:${segment.toStopId}`, segment])
+		)
+	);
+
+	const timeFormat = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
+	const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+
 	function fmtTime(date: Date): string {
 		if (spansMultipleDays) {
-			return (
-				date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) +
-				', ' +
-				date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-			);
+			return `${dateFormat.format(date)}, ${timeFormat.format(date)}`;
 		}
-		return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+		return timeFormat.format(date);
 	}
 
 	function findSegment(fromId: number, toId: number): Segment | undefined {
-		return journeySegments.find((s) => s.fromStopId === fromId && s.toStopId === toId);
+		return segmentsByPair.get(`${fromId}:${toId}`);
 	}
 
 	function stopName(id: number): string {
-		return sortedStops.find((s) => s.id === id)?.name ?? '';
+		return stopsById.get(id)?.name ?? '';
 	}
 
 	const transitFromCoords = $derived.by((): [number, number] | undefined => {
 		if (!detailSegment) return undefined;
-		const stop = sortedStops.find((s) => s.id === detailSegment!.fromStopId);
+		const stop = stopsById.get(detailSegment.fromStopId);
 		return stop ? [stop.lat, stop.lon] : undefined;
 	});
 
 	const transitToCoords = $derived.by((): [number, number] | undefined => {
 		if (!detailSegment) return undefined;
-		const stop = sortedStops.find((s) => s.id === detailSegment!.toStopId);
+		const stop = stopsById.get(detailSegment.toStopId);
 		return stop ? [stop.lat, stop.lon] : undefined;
 	});
 
@@ -228,10 +233,7 @@
 							</h2>
 							{#if arrivalTimes[i]}
 								<span class="paper-eyebrow shrink-0 text-[9px]">
-									{arrivalTimes[i]?.toLocaleTimeString('en-US', {
-										hour: '2-digit',
-										minute: '2-digit'
-									})}
+									{timeFormat.format(arrivalTimes[i]!)}
 								</span>
 							{/if}
 						</div>
@@ -263,14 +265,18 @@
 	</main>
 </div>
 
-<TransitDetailModal
-	bind:open={showTransitDetail}
-	segment={detailSegment}
-	readonly
-	fromCoords={transitFromCoords}
-	toCoords={transitToCoords}
-	onwalkclick={handleTransitWalkClick}
-/>
+{#if browser && showTransitDetail}
+	{#await import('#lib/journeys/TransitDetailModal.svelte') then { default: TransitDetailModal }}
+		<TransitDetailModal
+			bind:open={showTransitDetail}
+			segment={detailSegment}
+			readonly
+			fromCoords={transitFromCoords}
+			toCoords={transitToCoords}
+			onwalkclick={handleTransitWalkClick}
+		/>
+	{/await}
+{/if}
 
 {#if browser && showWalkRoute}
 	{#await import('#lib/journeys/WalkRouteModal.svelte') then { default: WalkRouteModal }}

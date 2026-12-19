@@ -15,11 +15,9 @@
 	themes: travel --default;
 	/* Ship only the daisyUI base styles and components this app actually uses. */
 	include:
-		properties, rootcolor, scrollbar, svg, alert, badge, button, calendar, card, dock, dropdown,
-		input, join, link, loading, menu, range, stat, tab, textarea, timeline, toggle;
+		properties, rootcolor, scrollbar, svg, alert, badge, button, calendar, card, dropdown, input,
+		join, link, loading, menu, range, stat, tab, textarea, timeline, toggle;
 }
-
-@plugin '@tailwindcss/typography';
 
 @plugin 'daisyui/theme' {
 	name: 'travel';

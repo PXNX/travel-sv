@@ -26,7 +26,6 @@
 		saveLocalJourneyDraft,
 		type LocalJourneySnapshot
 	} from '#lib/offline/local';
-	import { flip } from 'svelte/animate';
 	import IconArrowBack from '~icons/material-symbols/arrow-back-rounded';
 	import IconShare from '~icons/material-symbols/share-outline';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
@@ -43,8 +42,10 @@
 	// Effects do not run on the server, so the old $state(undefined) + $effect sync
 	// crashed in <svelte:head> when a journey page was opened directly.
 	let journey: typeof data.journey = $state(untrack(() => data.journey));
-	let journeyStops = $state<Stop[]>(untrack(() => data.stops as Stop[]));
-	let journeySegments = $state<Segment[]>(untrack(() => data.segments as Segment[]));
+	// Raw state: these arrays are only ever reassigned wholesale, so deep proxies over
+	// every geometry point would cost memory and serialization time for nothing.
+	let journeyStops = $state.raw<Stop[]>(untrack(() => data.stops as Stop[]));
+	let journeySegments = $state.raw<Segment[]>(untrack(() => data.segments as Segment[]));
 
 	let editingTitle = $state(false);
 	let titleInput = $state(untrack(() => data.journey.title));
@@ -81,15 +82,17 @@
 	let walkFromName = $state('');
 	let walkToName = $state('');
 
+	const stopsById = $derived.by(() => new Map(dndItems.map((stop) => [stop.id, stop])));
+
 	const transitFromCoords = $derived.by((): [number, number] | undefined => {
 		if (!detailSegment) return undefined;
-		const stop = dndItems.find((s) => s.id === detailSegment!.fromStopId);
+		const stop = stopsById.get(detailSegment.fromStopId);
 		return stop ? [stop.lat, stop.lon] : undefined;
 	});
 
 	const transitToCoords = $derived.by((): [number, number] | undefined => {
 		if (!detailSegment) return undefined;
-		const stop = dndItems.find((s) => s.id === detailSegment!.toStopId);
+		const stop = stopsById.get(detailSegment.toStopId);
 		return stop ? [stop.lat, stop.lon] : undefined;
 	});
 
@@ -99,7 +102,7 @@
 	let showRecomputeConfirm = $state(false);
 	let isRecomputing = $state(false);
 
-	let dndItems = $state<(Stop & { id: number })[]>(
+	let dndItems = $state.raw<(Stop & { id: number })[]>(
 		untrack(() => [...(data.stops as Stop[])].sort((a, b) => a.orderIndex - b.orderIndex))
 	);
 
@@ -175,35 +178,23 @@
 	}
 
 	function stopName(id: number): string {
-		return dndItems.find((s) => s.id === id)?.name ?? '';
+		return stopsById.get(id)?.name ?? '';
 	}
 
-	function snapshot(): LocalJourneySnapshot {
-		// Svelte $state values are reactive proxies, which IndexedDB and structuredClone cannot store.
-		// JSON serialization intentionally turns the snapshot into plain, durable browser-storage data.
-		const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-		return {
-			journey: plain(journey),
-			stops: plain(journeyStops),
-			segments: plain(journeySegments)
-		};
-	}
+	// One formatter instance instead of a fresh options object per render.
+	const timeFormatter = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
 
 	async function saveLocally(force = false) {
 		if (isReadOnly && !force) return;
 		showStatus('saving');
 		try {
-			const localSnapshot = snapshot();
+			// put() clones once for IndexedDB; passing the live state avoids serializing
+			// the whole journey here first. The cached copy is refreshed on upload.
 			await saveLocalJourneyDraft(
 				journey.id,
-				localSnapshot,
+				{ journey, stops: journeyStops, segments: journeySegments } as LocalJourneySnapshot,
 				localBaseUpdatedAt ?? data.journey.updatedAt
 			);
-			try {
-				await cacheJourney(journey.id, localSnapshot);
-			} catch (cause) {
-				console.warn('Journey cache update failed after the local draft was saved.', cause);
-			}
 			syncState = syncState === 'conflict' ? 'conflict' : 'local';
 			syncError = null;
 			showStatus('saved');
@@ -488,7 +479,10 @@
 		syncError = null;
 		const form = new FormData();
 		form.set('baseUpdatedAt', localBaseUpdatedAt ?? '');
-		form.set('snapshot', JSON.stringify(snapshot()));
+		form.set(
+			'snapshot',
+			JSON.stringify({ journey, stops: journeyStops, segments: journeySegments })
+		);
 		const response = await fetch('?/replaceFromLocal', { method: 'POST', body: form });
 		const result = deserialize(await response.text());
 		if (result.type === 'failure') {
@@ -511,7 +505,7 @@
 		dndItems = [...journeyStops].sort((a, b) => a.orderIndex - b.orderIndex);
 		localBaseUpdatedAt = journey.updatedAt;
 		await clearLocalJourneyDraft(journey.id);
-		await cacheJourney(journey.id, snapshot());
+		await cacheJourney(journey.id, { journey, stops: journeyStops, segments: journeySegments });
 		syncState = 'synced';
 		showStatus('saved');
 	}
@@ -565,273 +559,268 @@
 			onupdatestop={isReadOnly ? undefined : updateStop}
 		/>
 	{/await}
-{:else}
-	<div class="travel-page" style="view-transition-name: journey-{journey.id}">
-		<header
-			class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-[#172a45]/45 bg-[#fffdf7]/95 px-4 py-3 backdrop-blur-lg"
-		>
-			<button class="btn btn-ghost btn-sm" onclick={() => goto('/')} aria-label="Back to journeys">
-				<IconArrowBack class="h-5 w-5" />
-			</button>
-			<div class="min-w-0 flex-1 border-l-2 border-[#e6a527] pl-2.5">
-				<p class="paper-eyebrow text-[9px]">Journey editor</p>
-				<h1 class="m-0 min-w-0">
-					{#if editingTitle && !isReadOnly}
-						<input
-							class="input input-sm w-full border-[#172a45]/30"
-							bind:value={titleInput}
-							onblur={saveTitle}
-							onkeydown={(e) => e.key === 'Enter' && saveTitle()}
-							aria-label="Journey title"
-						/>
-					{:else if isReadOnly}
-						<span
-							class="font-display block truncate text-lg leading-tight tracking-[-0.025em] text-[#172a45] sm:text-xl"
-						>
-							{journey.title}
-						</span>
-					{:else}
-						<button
-							class="font-display block max-w-full truncate text-left text-lg leading-tight tracking-[-0.025em] text-[#172a45] hover:text-[#9a532e] sm:text-xl"
-							onclick={() => (editingTitle = true)}>{journey.title}</button
-						>
-					{/if}
-				</h1>
-			</div>
-			<input
-				type="datetime-local"
-				class="input input-bordered input-sm border-[#172a45]/30"
-				value={toLocalDatetimeInput(startDatetime)}
-				onchange={updateStartDatetime}
-				disabled={isReadOnly}
-				aria-label="Journey start"
-			/>
-			<button
-				class="btn btn-sm gap-1.5 {journey.isCompleted
-					? 'border-[#2f7d58] bg-[#2f7d58] text-white'
-					: 'btn-ghost border border-[#172a45]/25'} {celebrating ? 'animate-soft-pop' : ''}"
-				onclick={toggleJourneyComplete}
-				aria-pressed={journey.isCompleted}
-				disabled={isReadOnly}
-			>
-				<IconCheckCircle class="h-4 w-4" />
-				<span class="hidden sm:inline">{journey.isCompleted ? 'Completed' : 'Mark completed'}</span>
-			</button>
-			<button
-				class="btn btn-ghost btn-sm"
-				onclick={exportJourney}
-				aria-label="Export journey"
-				title="Export JSON"
-			>
-				<IconDownload class="h-5 w-5" />
-			</button>
-			<button
-				class="btn btn-ghost btn-sm"
-				onclick={() => (showShareModal = true)}
-				disabled={isReadOnly}
-				title={isReadOnly ? 'Completed journeys are view only' : 'Share journey'}
-				aria-label="Share journey"
-			>
-				<IconShare class="h-5 w-5" />
-			</button>
-			<button
-				class="btn btn-ghost btn-sm"
-				onclick={() => (showTransitSettings = true)}
-				aria-label="Transit settings"
-				disabled={isReadOnly}
-			>
-				<IconTune class="h-5 w-5" />
-			</button>
-			<button class="btn btn-ghost btn-sm" onclick={toggleMapMode} aria-label="Open map">
-				<IconMap class="h-5 w-5" />
-			</button>
-			<SaveStatus status={saveStatus} />
-		</header>
+{/if}
 
-		<main id="main" tabindex="-1" class="mx-auto max-w-3xl p-4 sm:p-5 xl:max-w-5xl">
-			{#if isReadOnly}
-				<div
-					class="mb-4 flex items-start gap-3 border border-l-4 border-[#2f7d58]/35 border-l-[#2f7d58] bg-[#f1f6f1] px-3 py-3 text-sm text-[#245e44]"
-				>
-					<IconCheckCircle class="mt-0.5 h-5 w-5 shrink-0" />
+<div class="travel-page" class:hidden={showMap} style="view-transition-name: journey-{journey.id}">
+	<header
+		class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-[#172a45]/45 bg-[#fffdf7]/95 px-4 py-3 backdrop-blur-lg"
+	>
+		<button class="btn btn-ghost btn-sm" onclick={() => goto('/')} aria-label="Back to journeys">
+			<IconArrowBack class="h-5 w-5" />
+		</button>
+		<div class="min-w-0 flex-1 border-l-2 border-[#e6a527] pl-2.5">
+			<p class="paper-eyebrow text-[9px]">Journey editor</p>
+			<h1 class="m-0 min-w-0">
+				{#if editingTitle && !isReadOnly}
+					<input
+						class="input input-sm w-full border-[#172a45]/30"
+						bind:value={titleInput}
+						onblur={saveTitle}
+						onkeydown={(e) => e.key === 'Enter' && saveTitle()}
+						aria-label="Journey title"
+					/>
+				{:else if isReadOnly}
+					<span
+						class="font-display block truncate text-lg leading-tight tracking-[-0.025em] text-[#172a45] sm:text-xl"
+					>
+						{journey.title}
+					</span>
+				{:else}
+					<button
+						class="font-display block max-w-full truncate text-left text-lg leading-tight tracking-[-0.025em] text-[#172a45] hover:text-[#9a532e] sm:text-xl"
+						onclick={() => (editingTitle = true)}>{journey.title}</button
+					>
+				{/if}
+			</h1>
+		</div>
+		<input
+			type="datetime-local"
+			class="input input-bordered input-sm border-[#172a45]/30"
+			value={toLocalDatetimeInput(startDatetime)}
+			onchange={updateStartDatetime}
+			disabled={isReadOnly}
+			aria-label="Journey start"
+		/>
+		<button
+			class="btn btn-sm gap-1.5 {journey.isCompleted
+				? 'border-[#2f7d58] bg-[#2f7d58] text-white'
+				: 'btn-ghost border border-[#172a45]/25'} {celebrating ? 'animate-soft-pop' : ''}"
+			onclick={toggleJourneyComplete}
+			aria-pressed={journey.isCompleted}
+			disabled={isReadOnly}
+		>
+			<IconCheckCircle class="h-4 w-4" />
+			<span class="hidden sm:inline">{journey.isCompleted ? 'Completed' : 'Mark completed'}</span>
+		</button>
+		<button
+			class="btn btn-ghost btn-sm"
+			onclick={exportJourney}
+			aria-label="Export journey"
+			title="Export JSON"
+		>
+			<IconDownload class="h-5 w-5" />
+		</button>
+		<button
+			class="btn btn-ghost btn-sm"
+			onclick={() => (showShareModal = true)}
+			disabled={isReadOnly}
+			title={isReadOnly ? 'Completed journeys are view only' : 'Share journey'}
+			aria-label="Share journey"
+		>
+			<IconShare class="h-5 w-5" />
+		</button>
+		<button
+			class="btn btn-ghost btn-sm"
+			onclick={() => (showTransitSettings = true)}
+			aria-label="Transit settings"
+			disabled={isReadOnly}
+		>
+			<IconTune class="h-5 w-5" />
+		</button>
+		<button class="btn btn-ghost btn-sm" onclick={toggleMapMode} aria-label="Open map">
+			<IconMap class="h-5 w-5" />
+		</button>
+		<SaveStatus status={saveStatus} />
+	</header>
+
+	<main id="main" tabindex="-1" class="mx-auto max-w-3xl p-4 sm:p-5 xl:max-w-5xl">
+		{#if isReadOnly}
+			<div
+				class="mb-4 flex items-start gap-3 border border-l-4 border-[#2f7d58]/35 border-l-[#2f7d58] bg-[#f1f6f1] px-3 py-3 text-sm text-[#245e44]"
+			>
+				<IconCheckCircle class="mt-0.5 h-5 w-5 shrink-0" />
+				<div>
+					<strong class="font-display text-base tracking-[-0.025em]">Completed journey</strong>
+					<p class="mt-0.5 text-xs text-[#245e44]/80">
+						This trip is preserved as a view-only record.
+					</p>
+				</div>
+			</div>
+		{:else if syncState !== 'synced'}
+			<div
+				class="mb-4 border border-l-4 border-[#172a45]/25 border-l-[#e6a527] bg-[#f4eee0] px-3 py-3 text-sm text-[#172a45]"
+			>
+				<div class="flex flex-wrap items-center justify-between gap-3">
 					<div>
-						<strong class="font-display text-base tracking-[-0.025em]">Completed journey</strong>
-						<p class="mt-0.5 text-xs text-[#245e44]/80">
-							This trip is preserved as a view-only record.
+						<strong
+							>{syncState === 'conflict'
+								? 'Cloud version changed'
+								: 'Changes saved locally'}</strong
+						>
+						<p class="mt-0.5 text-xs text-[#172a45]/65">
+							{syncState === 'conflict'
+								? 'Choose whether to overwrite the cloud with this local draft or abandon your local edits.'
+								: 'This device has the newest edit. Upload when you are ready.'}
 						</p>
 					</div>
+					<div class="flex gap-2">
+						<button
+							class="btn btn-primary btn-sm"
+							onclick={uploadLocalChanges}
+							disabled={syncState === 'uploading' || isOffline}
+							>{syncState === 'uploading' ? 'Uploading…' : 'Upload changes'}</button
+						>
+						<button
+							class="btn btn-ghost btn-sm"
+							onclick={abortLocalEdits}
+							disabled={syncState === 'uploading'}>Abort edits</button
+						>
+					</div>
 				</div>
-			{:else if syncState !== 'synced'}
-				<div
-					class="mb-4 border border-l-4 border-[#172a45]/25 border-l-[#e6a527] bg-[#f4eee0] px-3 py-3 text-sm text-[#172a45]"
-				>
-					<div class="flex flex-wrap items-center justify-between gap-3">
-						<div>
-							<strong
-								>{syncState === 'conflict'
-									? 'Cloud version changed'
-									: 'Changes saved locally'}</strong
-							>
-							<p class="mt-0.5 text-xs text-[#172a45]/65">
-								{syncState === 'conflict'
-									? 'Choose whether to overwrite the cloud with this local draft or abandon your local edits.'
-									: 'This device has the newest edit. Upload when you are ready.'}
-							</p>
-						</div>
-						<div class="flex gap-2">
-							<button
-								class="btn btn-primary btn-sm"
-								onclick={uploadLocalChanges}
-								disabled={syncState === 'uploading' || isOffline}
-								>{syncState === 'uploading' ? 'Uploading…' : 'Upload changes'}</button
-							>
-							<button
-								class="btn btn-ghost btn-sm"
-								onclick={abortLocalEdits}
-								disabled={syncState === 'uploading'}>Abort edits</button
-							>
-						</div>
-					</div>
-					{#if syncError}<p class="mt-2 border-t border-[#172a45]/15 pt-2 text-xs text-[#9a532e]">
-							{syncError}
-						</p>{/if}
-				</div>
-			{/if}
-			{#if transitProviderError}
-				<div
-					class="mb-4 flex items-start justify-between gap-3 border border-[#9a532e]/35 bg-[#9a532e]/10 px-3 py-2.5 text-sm text-[#713a22]"
-				>
-					<p>{transitProviderError}</p>
-					<button
-						class="btn btn-ghost btn-xs btn-square"
-						aria-label="Dismiss transit notice"
-						onclick={() => (transitProviderError = null)}>×</button
-					>
-				</div>
-			{/if}
-			{#if dndItems.length > 0}
-				<section class="paper-sheet animate-unfold mb-4 overflow-hidden">
-					<div
-						class="flex items-center justify-between gap-3 border-b border-[#1b2b3a]/15 px-4 py-2.5"
-					>
-						<p class="paper-eyebrow text-[#1b2b3a]">Itinerary</p>
-						<p class="text-xs font-bold text-[#a24e2c]">{formatDuration(overview.total)}</p>
-					</div>
-					<div class="flex overflow-x-auto px-3 py-3">
-						{#each dndItems as stop, i (stop.id)}
-							<button
-								class="flex min-w-[110px] flex-1 flex-col items-start pr-2 text-left"
-								onclick={() => focusStop(stop.id)}
-								title={`Jump to ${stop.name}`}
-							>
-								<span class="flex w-full items-center">
-									<span
-										class="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#fffdf7] {i === 0
-											? 'bg-[#2f7d58]'
-											: i === dndItems.length - 1
-												? 'bg-[#b23b2e]'
-												: 'bg-[#1b2b3a]'} shadow-sm transition-transform group-hover:scale-125"
-									></span>
-									{#if i < dndItems.length - 1}<span
-											class="from-accent animate-draw-line h-px flex-1 origin-left bg-[#c98a1f] bg-linear-to-r to-transparent"
-										></span>{/if}
-								</span>
-								<span
-									class="font-display mt-1 max-w-full truncate text-sm tracking-[-0.025em] text-[#1b2b3a]"
-									>{stop.name}</span
-								>
-								<span class="paper-eyebrow mt-0.5 text-[9px] text-[#a24e2c]">
-									{arrivalTimes[i]
-										? arrivalTimes[i]!.toLocaleTimeString('en-US', {
-												hour: '2-digit',
-												minute: '2-digit'
-											})
-										: `Stop ${i + 1}`}
-								</span>
-							</button>
-						{/each}
-					</div>
-					<div
-						class="paper-eyebrow flex flex-wrap gap-x-4 gap-y-1 border-t border-[#1b2b3a]/10 px-4 py-2 text-[9px] text-[#1b2b3a]/55"
-					>
-						<span>{dndItems.length} {dndItems.length === 1 ? 'stop' : 'stops'}</span>
-						<span>{formatDuration(overview.travel)} travelling</span>
-						<span>{formatDuration(overview.stays)} staying</span>
-						{#if overview.distance > 0}<span>{formatDistance(overview.distance)}</span>{/if}
-					</div>
-				</section>
-			{:else}
-				<div
-					class="flex flex-col items-center gap-3 border border-dashed border-[#172a45]/30 bg-[#fffdf7]/70 py-12 text-center"
-				>
-					<IconPin class="h-10 w-10 text-[#9a532e]/60" />
-					<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">A blank itinerary</p>
-					<p class="text-xs text-[#172a45]/55">Add your first stop to begin plotting the route.</p>
-				</div>
-			{/if}
-
-			<div
-				use:dragHandleZone={{
-					items: dndItems,
-					flipDurationMs: 200,
-					dragDisabled: isReadOnly,
-					dropTargetStyle: { outline: '2px dashed #9a532e', borderRadius: '0' },
-					transformDraggedElement
-				}}
-				onconsider={handleDndConsider}
-				onfinalize={handleDndFinalize}
-				class="flex flex-col gap-0"
-			>
-				{#each dndItems as stop, i (stop.id)}
-					<div id={`stop-${stop.id}`} animate:flip={{ duration: 200 }}>
-						{#if i > 0}
-							{@const seg = findSegment(dndItems[i - 1].id, stop.id)}
-							<div class="segment-part">
-								{#if seg}
-									<SegmentChip
-										segment={seg}
-										readonly={isReadOnly}
-										onmodechange={isReadOnly ? undefined : changeSegmentMode}
-										onclickdetail={openSegmentDetail}
-										loading={computingSegmentId === seg.id}
-										oninsert={isReadOnly ? undefined : () => addStop(stop.orderIndex)}
-									/>
-								{:else if !isReadOnly}
-									<div class="flex justify-center py-1">
-										<button
-											class="btn btn-ghost btn-xs gap-0.5"
-											onclick={() => addStop(stop.orderIndex)}
-										>
-											<IconAdd class="h-3.5 w-3.5" /> Insert stop
-										</button>
-									</div>
-								{/if}
-							</div>
-						{/if}
-
-						<StopCard
-							{stop}
-							index={i}
-							total={dndItems.length}
-							arrivalTime={arrivalTimes[i] ?? null}
-							readonly={isReadOnly}
-							onupdate={isReadOnly ? undefined : updateStop}
-							ondelete={isReadOnly ? undefined : deleteStop}
-							onpicklocation={isReadOnly ? undefined : editStopLocation}
-							onmove={isReadOnly ? undefined : (direction) => moveStop(stop.id, direction)}
-						/>
-					</div>
-				{/each}
+				{#if syncError}<p class="mt-2 border-t border-[#172a45]/15 pt-2 text-xs text-[#9a532e]">
+						{syncError}
+					</p>{/if}
 			</div>
+		{/if}
+		{#if transitProviderError}
+			<div
+				class="mb-4 flex items-start justify-between gap-3 border border-[#9a532e]/35 bg-[#9a532e]/10 px-3 py-2.5 text-sm text-[#713a22]"
+			>
+				<p>{transitProviderError}</p>
+				<button
+					class="btn btn-ghost btn-xs btn-square"
+					aria-label="Dismiss transit notice"
+					onclick={() => (transitProviderError = null)}>×</button
+				>
+			</div>
+		{/if}
+		{#if dndItems.length > 0}
+			<section class="paper-sheet animate-unfold mb-4 overflow-hidden">
+				<div
+					class="flex items-center justify-between gap-3 border-b border-[#1b2b3a]/15 px-4 py-2.5"
+				>
+					<p class="paper-eyebrow text-[#1b2b3a]">Itinerary</p>
+					<p class="text-xs font-bold text-[#a24e2c]">{formatDuration(overview.total)}</p>
+				</div>
+				<div class="flex overflow-x-auto px-3 py-3">
+					{#each dndItems as stop, i (stop.id)}
+						<button
+							class="flex min-w-[110px] flex-1 flex-col items-start pr-2 text-left"
+							onclick={() => focusStop(stop.id)}
+							title={`Jump to ${stop.name}`}
+						>
+							<span class="flex w-full items-center">
+								<span
+									class="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#fffdf7] {i === 0
+										? 'bg-[#2f7d58]'
+										: i === dndItems.length - 1
+											? 'bg-[#b23b2e]'
+											: 'bg-[#1b2b3a]'} shadow-sm transition-transform group-hover:scale-125"
+								></span>
+								{#if i < dndItems.length - 1}<span
+										class="from-accent animate-draw-line h-px flex-1 origin-left bg-[#c98a1f] bg-linear-to-r to-transparent"
+									></span>{/if}
+							</span>
+							<span
+								class="font-display mt-1 max-w-full truncate text-sm tracking-[-0.025em] text-[#1b2b3a]"
+								>{stop.name}</span
+							>
+							<span class="paper-eyebrow mt-0.5 text-[9px] text-[#a24e2c]">
+								{arrivalTimes[i] ? timeFormatter.format(arrivalTimes[i]!) : `Stop ${i + 1}`}
+							</span>
+						</button>
+					{/each}
+				</div>
+				<div
+					class="paper-eyebrow flex flex-wrap gap-x-4 gap-y-1 border-t border-[#1b2b3a]/10 px-4 py-2 text-[9px] text-[#1b2b3a]/55"
+				>
+					<span>{dndItems.length} {dndItems.length === 1 ? 'stop' : 'stops'}</span>
+					<span>{formatDuration(overview.travel)} travelling</span>
+					<span>{formatDuration(overview.stays)} staying</span>
+					{#if overview.distance > 0}<span>{formatDistance(overview.distance)}</span>{/if}
+				</div>
+			</section>
+		{:else}
+			<div
+				class="flex flex-col items-center gap-3 border border-dashed border-[#172a45]/30 bg-[#fffdf7]/70 py-12 text-center"
+			>
+				<IconPin class="h-10 w-10 text-[#9a532e]/60" />
+				<p class="font-display text-lg tracking-[-0.025em] text-[#172a45]">A blank itinerary</p>
+				<p class="text-xs text-[#172a45]/55">Add your first stop to begin plotting the route.</p>
+			</div>
+		{/if}
 
-			{#if !isReadOnly}<div class="mt-5 flex justify-center border-t border-[#172a45]/25 pt-4">
-					<button class="btn btn-primary btn-sm sm:btn-md gap-1.5" onclick={() => addStop()}>
-						<IconAdd class="h-5 w-5" /> Add Stop
-					</button>
-				</div>{/if}
-		</main>
-	</div>
-{/if}
+		<div
+			use:dragHandleZone={{
+				items: dndItems,
+				flipDurationMs: 200,
+				dragDisabled: isReadOnly,
+				dropTargetStyle: { outline: '2px dashed #9a532e', borderRadius: '0' },
+				transformDraggedElement
+			}}
+			onconsider={handleDndConsider}
+			onfinalize={handleDndFinalize}
+			class="flex flex-col gap-0"
+		>
+			{#each dndItems as stop, i (stop.id)}
+				<div id={`stop-${stop.id}`}>
+					{#if i > 0}
+						{@const seg = findSegment(dndItems[i - 1].id, stop.id)}
+						<div class="segment-part">
+							{#if seg}
+								<SegmentChip
+									segment={seg}
+									readonly={isReadOnly}
+									onmodechange={isReadOnly ? undefined : changeSegmentMode}
+									onclickdetail={openSegmentDetail}
+									loading={computingSegmentId === seg.id}
+									oninsert={isReadOnly ? undefined : () => addStop(stop.orderIndex)}
+								/>
+							{:else if !isReadOnly}
+								<div class="flex justify-center py-1">
+									<button
+										class="btn btn-ghost btn-xs gap-0.5"
+										onclick={() => addStop(stop.orderIndex)}
+									>
+										<IconAdd class="h-3.5 w-3.5" /> Insert stop
+									</button>
+								</div>
+							{/if}
+						</div>
+					{/if}
+
+					<StopCard
+						{stop}
+						index={i}
+						total={dndItems.length}
+						arrivalTime={arrivalTimes[i] ?? null}
+						readonly={isReadOnly}
+						onupdate={isReadOnly ? undefined : updateStop}
+						ondelete={isReadOnly ? undefined : deleteStop}
+						onpicklocation={isReadOnly ? undefined : editStopLocation}
+						onmove={isReadOnly ? undefined : (direction) => moveStop(stop.id, direction)}
+					/>
+				</div>
+			{/each}
+		</div>
+
+		{#if !isReadOnly}<div class="mt-5 flex justify-center border-t border-[#172a45]/25 pt-4">
+				<button class="btn btn-primary btn-sm sm:btn-md gap-1.5" onclick={() => addStop()}>
+					<IconAdd class="h-5 w-5" /> Add Stop
+				</button>
+			</div>{/if}
+	</main>
+</div>
 
 {#if celebrating}
 	<div

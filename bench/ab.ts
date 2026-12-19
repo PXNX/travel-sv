@@ -37,26 +37,34 @@ function median(values: number[]): number {
 	return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-/** Median wall time of one call in milliseconds. */
-function bench(fn: () => void, iterations = 200, warmup = 20): number {
-	for (let i = 0; i < warmup; i++) fn();
-	const samples: number[] = [];
-	for (let i = 0; i < iterations; i++) {
-		const start = performance.now();
-		fn();
-		samples.push(performance.now() - start);
+/** Median wall time of one call in milliseconds, as the best of several rounds.
+ *  The minimum is the least noise-prone estimator: scheduler hiccups and GC only
+ *  ever add time. `batch` repeats the call per sample so timer resolution does
+ *  not dominate fast functions. */
+function bench(fn: () => void, batch = 1, iterations = 200, warmup = 20, rounds = 5): number {
+	let best = Infinity;
+	for (let round = 0; round < rounds; round++) {
+		for (let i = 0; i < warmup; i++) fn();
+		const samples: number[] = [];
+		for (let i = 0; i < iterations; i++) {
+			const start = performance.now();
+			for (let j = 0; j < batch; j++) fn();
+			samples.push((performance.now() - start) / batch);
+		}
+		best = Math.min(best, median(samples));
 	}
-	return median(samples);
+	return best;
 }
 
 async function microBenchmarks(): Promise<Metrics> {
 	const { computeDerivedArrivalTimes, computeTotalDuration, formatDuration, formatDistance } =
 		await import('../src/lib/helpers');
 	const { boundsOf, projectPoints, sparklinePath } = await import('../src/lib/maps/geometry');
+	const { planSegmentRecompute } = await import('../src/lib/server/segmentPlanning');
 
 	// A realistic upper bound: big journey with many stops and segments.
 	const stops = Array.from({ length: 500 }, (_, i) => ({
-		id: `stop-${i}`,
+		id: i + 1,
 		name: `Stop ${i}`,
 		orderIndex: i,
 		stayDurationMinutes: i % 7,
@@ -65,8 +73,8 @@ async function microBenchmarks(): Promise<Metrics> {
 	}));
 	const segments = Array.from({ length: 499 }, (_, i) => ({
 		id: `seg-${i}`,
-		fromStopId: `stop-${i}`,
-		toStopId: `stop-${i + 1}`,
+		fromStopId: i + 1,
+		toStopId: i + 2,
 		travelDurationMinutes: (i % 31) + 1,
 		mode: 'train'
 	})) as never[];
@@ -80,10 +88,14 @@ async function microBenchmarks(): Promise<Metrics> {
 		'helpers.computeDerivedArrivalTimes': bench(() =>
 			computeDerivedArrivalTimes(stops as never, segments, start)
 		),
-		'helpers.computeTotalDuration': bench(() => computeTotalDuration(stops as never, segments)),
-		'maps.boundsOf': bench(() => boundsOf(coords)),
+		'helpers.computeTotalDuration': bench(() => computeTotalDuration(stops as never, segments), 50),
+		'maps.boundsOf': bench(() => boundsOf(coords), 20),
 		'maps.projectPoints': bench(() => projectPoints(coords, 96, 64)),
 		'maps.sparklinePath': bench(() => sparklinePath(coords)),
+		'segmentPlanning.oneAffected': bench(() =>
+			planSegmentRecompute(stops as never, segments as never, [250])
+		),
+		'segmentPlanning.all': bench(() => planSegmentRecompute(stops as never, segments as never)),
 		'helpers.formatDuration': bench(() => {
 			for (let i = 0; i < 100; i++) formatDuration((i * 37) % 1000);
 		}),

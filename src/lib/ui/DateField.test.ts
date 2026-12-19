@@ -29,8 +29,14 @@ describe('DateField', () => {
 		expect(screen.getByLabelText('Departure')).toHaveTextContent('Any time');
 	});
 
-	it('loads the Cally calendar in the browser', async () => {
+	it('loads the Cally calendar only when the dropdown opens', async () => {
 		const { container } = render(DateField, {});
+		expect(container.querySelector('calendar-date')).toBeNull();
+
+		const details = container.querySelector('details')!;
+		details.open = true;
+		await fireEvent(details, new Event('toggle'));
+
 		await waitFor(() => expect(container.querySelector('calendar-date')).not.toBeNull());
 		expect(container.querySelector('calendar-month')).not.toBeNull();
 	});

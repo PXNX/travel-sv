@@ -13,8 +13,14 @@ const TILE_CACHE = 'map-tiles-v1';
 const TILE_LRU_CAP = 500;
 const RUNTIME_LRU_CAP = 100;
 
-const ASSETS: string[] = [...immutable, ...assets, ...prerendered].map(({ path }) => resolve(path));
+// Precache the shell and static assets, not every route component: route chunks
+// (nodes/) are cached on demand after their first visit, so an install no longer
+// downloads the whole app up front.
+const ASSETS: string[] = [...immutable, ...assets, ...prerendered]
+	.map(({ path }) => resolve(path))
+	.filter((path) => !path.includes('/nodes/'));
 const ASSET_SET = new Set(ASSETS);
+const INSTALL_CONCURRENCY = 6;
 
 // Install: precache the app shell so every route is instant and available
 // offline. Each entry is cached on its own - one missing file must not block
@@ -24,13 +30,20 @@ sw.addEventListener('install', (event) => {
 	event.waitUntil(
 		(async () => {
 			const cache = await caches.open(CACHE);
-			await Promise.allSettled(
-				ASSETS.map(async (path) => {
-					if (await cache.match(path)) return;
-					const response = await fetch(path, { cache: 'reload' });
-					if (response.ok) await cache.put(path, response);
-				})
-			);
+			let next = 0;
+			const worker = async () => {
+				while (next < ASSETS.length) {
+					const path = ASSETS[next++];
+					try {
+						if (await cache.match(path)) continue;
+						const response = await fetch(path, { cache: 'reload' });
+						if (response.ok) await cache.put(path, response);
+					} catch {
+						// Keep going: one unavailable file must not abort the install.
+					}
+				}
+			};
+			await Promise.all(Array.from({ length: INSTALL_CONCURRENCY }, worker));
 			await sw.skipWaiting();
 		})()
 	);
@@ -59,7 +72,7 @@ sw.addEventListener('fetch', (event) => {
 
 	// Map tiles: cache-first with an LRU cap.
 	if (isTileRequest(url)) {
-		event.respondWith(handleTileRequest(event.request));
+		event.respondWith(handleTileRequest(event));
 		return;
 	}
 
@@ -86,21 +99,33 @@ function isTileRequest(url: URL): boolean {
 	);
 }
 
-async function handleTileRequest(request: Request): Promise<Response> {
+async function handleTileRequest(event: FetchEvent): Promise<Response> {
 	const cache = await caches.open(TILE_CACHE);
-	const cached = await cache.match(request);
+	const cached = await cache.match(event.request);
 	if (cached) return cached;
 
 	try {
-		const response = await fetch(request);
+		const response = await fetch(event.request);
 		if (response.ok) {
-			await enforceLru(cache, TILE_LRU_CAP);
-			await cache.put(request, response.clone());
+			// Hand the write to the worker's lifetime instead of delaying the tile:
+			// waitUntil is called while the event is still active, so it cannot be dropped.
+			event.waitUntil(store(cache, event.request, response.clone(), TILE_LRU_CAP));
 		}
 		return response;
 	} catch {
 		return new Response('', { status: 408, statusText: 'Offline' });
 	}
+}
+
+/** Cache a response and keep the cache under its cap, off the response path. */
+async function store(
+	cache: Cache,
+	request: Request,
+	response: Response,
+	cap: number
+): Promise<void> {
+	await enforceLru(cache, cap);
+	await cache.put(request, response);
 }
 
 async function cacheFirst(event: FetchEvent): Promise<Response> {
@@ -114,10 +139,9 @@ async function networkFirst(event: FetchEvent): Promise<Response> {
 	try {
 		const response = await fetch(event.request);
 		if (response.ok && response.type === 'basic') {
-			// Await the write: a floating promise (or waitUntil after an await)
-			// can be dropped when the worker goes idle, losing the cache entry.
-			await enforceLru(cache, RUNTIME_LRU_CAP);
-			await cache.put(event.request, response.clone());
+			// Clone now and finish the write in the background: the page should not
+			// wait for the LRU scan and the cache write.
+			event.waitUntil(store(cache, event.request, response.clone(), RUNTIME_LRU_CAP));
 		}
 		return response;
 	} catch {

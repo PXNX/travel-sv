@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Map, TileLayer, Marker } from 'sveaflet';
+	import { untrack } from 'svelte';
 	import { getCachedNominatimResults, cacheNominatimResults } from '#lib/offline/local';
 	import { Button, Modal } from '#lib/ui';
 
@@ -41,19 +42,21 @@
 	let searchResults = $state<NominatimResult[]>([]);
 	let isSearching = $state(false);
 
-	// Writable derived: the map can move the pin, and the values reset when the
-	// initially passed coordinates change.
-	let selectedLat = $derived(initialLat);
-	let selectedLon = $derived(initialLon);
+	// Mutable selection: the map can move the pin. The component remounts each
+	// time it opens, so the initially passed coordinates are the starting point.
+	let selectedLat = $state(untrack(() => initialLat));
+	let selectedLon = $state(untrack(() => initialLon));
 
 	let debounceTimer: ReturnType<typeof setTimeout>;
 
-	const mapOptions = $derived({
-		center: [selectedLat, selectedLon] as [number, number],
+	// Freeze the map center at open time: feeding the selection back in makes
+	// sveaflet call map.setView() on every click, panning away from the click.
+	const mapOptions = {
+		center: untrack(() => [initialLat, initialLon] as [number, number]),
 		zoom: 13,
 		zoomControl: true,
 		attributionControl: false
-	});
+	};
 
 	function handleMapClick(e: { latlng: { lat: number; lng: number } }) {
 		selectedLat = e.latlng.lat;

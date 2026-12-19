@@ -45,6 +45,9 @@
 	let notes = $derived(stop.notes ?? '');
 	let confirmingDelete = $state(false);
 
+	// One formatter per module instance instead of a fresh options object per render.
+	const timeFormatter = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
+
 	function saveName() {
 		editingName = false;
 		if (nameInput !== stop.name) onupdate?.({ id: stop.id, name: nameInput });
@@ -68,11 +71,7 @@
 		node.focus();
 	}
 
-	const arrivalFormatted = $derived(
-		arrivalTime
-			? arrivalTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-			: null
-	);
+	const arrivalFormatted = $derived(arrivalTime ? timeFormatter.format(arrivalTime) : null);
 
 	const staySummary = $derived(
 		stayHours > 0 || stayMinutes > 0 ? `${stayHours}h ${stayMinutes}m` : 'No stay'

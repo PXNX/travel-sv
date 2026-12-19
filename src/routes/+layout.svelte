@@ -15,6 +15,8 @@
 
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
+		// Respect reduced motion; the transition also holds the old page until data arrives.
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();

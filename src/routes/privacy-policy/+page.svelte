@@ -9,7 +9,7 @@
 <PageHeader title="Privacy Policy" subtitle="How Travel Planner handles your data" backHref="/" />
 
 <main class="travel-page pb-8">
-	<article class="prose prose-sm sm:prose-base mx-auto max-w-3xl px-4 py-6 sm:px-6">
+	<article class="policy mx-auto max-w-3xl px-4 py-6 sm:px-6">
 		<p>
 			<strong>Effective date:</strong> 12 December 2026<br />
 			<strong>Last updated:</strong> 12 December 2026
@@ -128,3 +128,36 @@
 		</p>
 	</article>
 </main>
+
+<style>
+	/* The handful of prose rules this page needs, instead of the whole
+	   @tailwindcss/typography plugin in the global CSS bundle. */
+	.policy :where(p, ul) {
+		margin: 0.75rem 0;
+		line-height: 1.7;
+		color: color-mix(in srgb, var(--color-base-content) 85%, transparent);
+	}
+	.policy h2 {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		letter-spacing: -0.02em;
+		margin: 1.75rem 0 0.5rem;
+		color: var(--color-base-content);
+	}
+	.policy ul {
+		padding-left: 1.25rem;
+		list-style: disc;
+	}
+	.policy li {
+		margin: 0.35rem 0;
+	}
+	.policy strong {
+		color: var(--color-base-content);
+		font-weight: 600;
+	}
+	@media (min-width: 640px) {
+		.policy {
+			font-size: 1.0625rem;
+		}
+	}
+</style>

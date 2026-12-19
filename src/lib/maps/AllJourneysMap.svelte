@@ -22,7 +22,27 @@
 	const routes = $derived(
 		journeys
 			.filter((j) => (j.stopCoords?.length ?? 0) > 0)
-			.map((j, i) => ({ journey: j, color: LINES[i % LINES.length] }))
+			.map((j, i) => {
+				const color = LINES[i % LINES.length];
+				const coords = j.stopCoords!.map((c) => [c.lat, c.lon] as [number, number]);
+				// Stable option objects per route: rebuilding them on every hover makes
+				// sveaflet diff every key of every layer for no change.
+				return {
+					journey: j,
+					color,
+					coords,
+					first: coords[0],
+					baseOptions: { color, weight: 4, opacity: 0.75, lineCap: 'round', lineJoin: 'round' },
+					activeOptions: { color, weight: 6, opacity: 1, lineCap: 'round', lineJoin: 'round' },
+					markerOptions: {
+						radius: 7,
+						color: '#fffdf7',
+						fillColor: color,
+						fillOpacity: 1,
+						weight: 2
+					}
+				} as const;
+			})
 	);
 
 	const bounds = $derived.by((): [[number, number], [number, number]] | null => {
@@ -72,35 +92,22 @@
 				<TileLayer url={tileUrl} options={{ maxZoom: 19 }} />
 
 				{#each routes as route (route.journey.id)}
-					{@const coords = route.journey.stopCoords!.map((c) => [c.lat, c.lon] as [number, number])}
-					{#if coords.length > 1}
+					{#if route.coords.length > 1}
 						<Polyline
-							latLngs={coords}
-							options={{
-								color: route.color,
-								weight: activeId === route.journey.id ? 6 : 4,
-								opacity: activeId === route.journey.id ? 1 : 0.75,
-								lineCap: 'round',
-								lineJoin: 'round'
-							}}
+							latLngs={route.coords}
+							options={activeId === route.journey.id ? route.activeOptions : route.baseOptions}
 						/>
 					{/if}
-					{#each route.journey.stopCoords!.slice(0, 1) as stop (stop.lat + ':' + stop.lon)}
+					{#if route.first}
 						<CircleMarker
-							latLng={[stop.lat, stop.lon]}
-							options={{
-								radius: 7,
-								color: '#fffdf7',
-								fillColor: route.color,
-								fillOpacity: 1,
-								weight: 2
-							}}
+							latLng={[route.first[0], route.first[1]]}
+							options={route.markerOptions}
 							onclick={() => {
 								activeId = route.journey.id;
 								onopen?.(route.journey.id);
 							}}
 						/>
-					{/each}
+					{/if}
 				{/each}
 			</Map>
 		</div>
