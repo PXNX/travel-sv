@@ -15,12 +15,17 @@ export const actions = {
 	plan: async ({ locals, request }) => {
 		const form = await request.formData();
 		const text = (key: string) => String(form.get(key) ?? '').trim();
+		// An empty field must not become 0,0 - Number('') is 0.
+		const coordinate = (key: string) => {
+			const raw = text(key);
+			return raw === '' ? Number.NaN : Number(raw);
+		};
 		const fromName = text('fromName');
 		const toName = text('toName');
-		const fromLat = Number(text('fromLat'));
-		const fromLon = Number(text('fromLon'));
-		const toLat = Number(text('toLat'));
-		const toLon = Number(text('toLon'));
+		const fromLat = coordinate('fromLat');
+		const fromLon = coordinate('fromLon');
+		const toLat = coordinate('toLat');
+		const toLon = coordinate('toLon');
 		const rawDate = text('startDatetime');
 
 		if (

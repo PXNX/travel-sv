@@ -3,3 +3,4 @@
 .svelte-kit
 .env
 bench/results/
+test-results/

@@ -1,17 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { db } from '#lib/server/db';
-import { journeys } from '#lib/server/schema';
 
-export const load: PageServerLoad = async ({ locals }) => {
-	// T25 — Create a new journey and redirect to its editor
-	const [newJourney] = await db
-		.insert(journeys)
-		.values({
-			ownerId: locals.user!.id,
-			title: 'Untitled Journey'
-		})
-		.returning();
-
-	redirect(303, `/journeys/${newJourney.id}`);
+// Creating a journey is a POST action (the home page's "Blank journey"), never a
+// GET: preloading or refreshing this URL used to insert an orphan journey each time.
+export const load: PageServerLoad = async () => {
+	redirect(303, '/');
 };
