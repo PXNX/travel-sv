@@ -4,6 +4,7 @@
 	// creates the journey and computes the connecting segment.
 	import { browser } from '$app/env';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { Button, DateField } from '#lib/ui';
 	import IconPin from '~icons/material-symbols/location-on-rounded';
 	import IconFlag from '~icons/material-symbols/flag-rounded';
@@ -68,7 +69,7 @@
 	<form
 		method="POST"
 		action="?/plan"
-		use:enhance={submittingPlan}
+		{@attach fromAction(enhance, () => submittingPlan)}
 		class="grid gap-3 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-2 sm:p-5"
 	>
 		<input type="hidden" name="fromName" value={from?.name ?? ''} />

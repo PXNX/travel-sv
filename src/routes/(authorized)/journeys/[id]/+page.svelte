@@ -16,7 +16,12 @@
 	import Modal from '#lib/ui/Modal.svelte';
 	import { SaveStatus } from '#lib/ui';
 
-	import { dragHandleZone, type TransformDraggedElementFunction } from 'svelte-dnd-action';
+	import {
+		dragHandleZone,
+		type DndZoneAttributes,
+		type TransformDraggedElementFunction
+	} from 'svelte-dnd-action';
+	import { fromAction } from 'svelte/attachments';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import {
@@ -324,6 +329,13 @@
 		await saveLocally();
 	}
 
+	// The zone action's custom events are typed via DndZoneAttributes; with
+	// attachments that typing is no longer inferred from `use:`, so spread it.
+	const zoneAttributes: DndZoneAttributes<Stop & { id: number }> = {
+		onconsider: handleDndConsider,
+		onfinalize: handleDndFinalize
+	};
+
 	function addStop(insertIndex?: number) {
 		insertAtIndex = insertIndex ?? null;
 		locationPickerStop = null;
@@ -561,7 +573,10 @@
 	{/await}
 {/if}
 
-<div class="travel-page" class:hidden={showMap} style="view-transition-name: journey-{journey.id}">
+<div
+	class={['travel-page', { hidden: showMap }]}
+	style="view-transition-name: journey-{journey.id}"
+>
 	<header
 		class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-[#172a45]/45 bg-[#fffdf7]/95 px-4 py-3 backdrop-blur-lg"
 	>
@@ -761,21 +776,20 @@
 		{/if}
 
 		<div
-			use:dragHandleZone={{
+			{@attach fromAction(dragHandleZone, () => ({
 				items: dndItems,
 				flipDurationMs: 200,
 				dragDisabled: isReadOnly,
 				dropTargetStyle: { outline: '2px dashed #9a532e', borderRadius: '0' },
 				transformDraggedElement
-			}}
-			onconsider={handleDndConsider}
-			onfinalize={handleDndFinalize}
+			}))}
+			{...zoneAttributes}
 			class="flex flex-col gap-0"
 		>
 			{#each dndItems as stop, i (stop.id)}
 				<div id={`stop-${stop.id}`}>
 					{#if i > 0}
-						{@const seg = findSegment(dndItems[i - 1].id, stop.id)}
+						{const seg = $derived(findSegment(dndItems[i - 1].id, stop.id))}
 						<div class="segment-part">
 							{#if seg}
 								<SegmentChip

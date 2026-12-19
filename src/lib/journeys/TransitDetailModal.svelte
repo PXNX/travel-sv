@@ -357,8 +357,8 @@
 		{/if}
 
 		{#each visibleLegs as leg, i (i)}
-			{@const wait = waitBefore(i)}
-			{@const active = activeLegIndex === i}
+			{const wait = $derived(waitBefore(i))}
+			{const active = $derived(activeLegIndex === i)}
 
 			{#if wait > 1 && leg.type === 'transport'}
 				<div class="flex items-start gap-3 pb-3">
@@ -372,8 +372,8 @@
 				</div>
 			{/if}
 
-			{@const color = leg.type === 'transport' ? transitColor(leg.product) : ''}
-			{@const clickableWalk = leg.type === 'walking' && isWalkingLegClickable(leg)}
+			{const color = $derived(leg.type === 'transport' ? transitColor(leg.product) : '')}
+			{const clickableWalk = $derived(leg.type === 'walking' && isWalkingLegClickable(leg))}
 			<svelte:element
 				this={clickableWalk ? 'button' : 'div'}
 				type={clickableWalk ? 'button' : undefined}
@@ -418,8 +418,7 @@
 					{/if}
 					{#if i < visibleLegs.length - 1}
 						<div
-							class="mt-1 w-0.5 flex-1"
-							class:bg-base-300={leg.type === 'walking'}
+							class={['mt-1 w-0.5 flex-1', { 'bg-base-300': leg.type === 'walking' }]}
 							style={leg.type === 'transport' ? `background: ${color}` : ''}
 						></div>
 					{/if}

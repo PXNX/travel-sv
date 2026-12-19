@@ -71,8 +71,10 @@
 				</div>
 			{:else}
 				<button
-					class="group flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left"
-					class:cursor-pointer={!!onclickdetail}
+					class={[
+						'group flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left',
+						{ 'cursor-pointer': !!onclickdetail }
+					]}
 					disabled={!onclickdetail}
 					onclick={() => onclickdetail?.(segment)}
 				>

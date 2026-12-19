@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
+	import { fromAction } from 'svelte/attachments';
 	import IconClose from '~icons/material-symbols/close-rounded';
 	import IconButton from './IconButton.svelte';
 	import { focusTrap, isTopOverlay, registerOverlay, unregisterOverlay } from './overlay';
@@ -97,7 +98,7 @@
 			aria-label={title ? undefined : ariaLabel}
 			aria-labelledby={title ? titleId : undefined}
 			tabindex="-1"
-			use:focusTrap
+			{@attach fromAction(focusTrap)}
 		>
 			{#if title}
 				<header

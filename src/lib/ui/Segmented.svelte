@@ -20,8 +20,8 @@
 
 <div class="join" role="radiogroup" aria-label={ariaLabel}>
 	{#each options as option (option.value)}
-		{@const selected = option.value === value}
-		{@const Icon = option.icon}
+		{const selected = $derived(option.value === value)}
+		{const Icon = $derived(option.icon)}
 		<button
 			type="button"
 			role="radio"

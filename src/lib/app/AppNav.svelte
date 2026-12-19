@@ -57,7 +57,7 @@
 		<nav class="flex-1 px-2" aria-label="Main navigation">
 			<ul class="menu menu-lg w-full gap-1">
 				{#each tabs as tab (tab.href)}
-					{@const Icon = tab.icon}
+					{const Icon = $derived(tab.icon)}
 					<li>
 						<a
 							href={tab.href}

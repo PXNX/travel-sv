@@ -5,6 +5,7 @@
 	import SegmentChip from '#lib/journeys/SegmentChip.svelte';
 	import { PageHeader } from '#lib/ui';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { browser } from '$app/env';
 	import IconClock from '~icons/material-symbols/schedule-outline-rounded';
 	import IconDownload from '~icons/material-symbols/download-rounded';
@@ -32,6 +33,14 @@
 	let isImporting = $state(false);
 	let copied = $state(false);
 	let copyTimer: ReturnType<typeof setTimeout>;
+
+	const importSubmit = () => {
+		isImporting = true;
+		return async ({ update }: { update: () => Promise<void> }) => {
+			await update();
+			isImporting = false;
+		};
+	};
 
 	let showTransitDetail = $state(false);
 	let showWalkRoute = $state(false);
@@ -152,17 +161,7 @@
 					{/if}
 					<span class="hidden md:inline">{copied ? 'Copied' : 'Copy link'}</span>
 				</button>
-				<form
-					method="POST"
-					action="?/import"
-					use:enhance={() => {
-						isImporting = true;
-						return async ({ update }) => {
-							await update();
-							isImporting = false;
-						};
-					}}
-				>
+				<form method="POST" action="?/import" {@attach fromAction(enhance, () => importSubmit)}>
 					<button class="btn btn-primary btn-sm gap-1.5" disabled={isImporting}>
 						{#if isImporting}
 							<span class="loading loading-spinner loading-xs"></span>
@@ -253,7 +252,7 @@
 				</div>
 
 				{#if i > 0}
-					{@const seg = findSegment(sortedStops[i - 1].id, stop.id)}
+					{const seg = $derived(findSegment(sortedStops[i - 1].id, stop.id))}
 					{#if seg}
 						<div class="ml-10">
 							<SegmentChip segment={seg} readonly onclickdetail={openSegmentDetail} />

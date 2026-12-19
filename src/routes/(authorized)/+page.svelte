@@ -8,6 +8,7 @@
 	import JourneyCard from '#lib/journeys/JourneyCard.svelte';
 	import { Button, EmptyState, StatTile } from '#lib/ui';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { onMount, untrack } from 'svelte';
 	import IconAdd from '~icons/material-symbols/add-rounded';
 	import IconMap from '~icons/material-symbols/map-outline-rounded';
@@ -132,7 +133,7 @@
 				</h1>
 			</div>
 			<div class="flex items-center gap-2">
-				<form method="POST" action="?/create" use:enhance={trackCreate}>
+				<form method="POST" action="?/create" {@attach fromAction(enhance, () => trackCreate)}>
 					<Button type="submit" size="sm" icon={IconAdd} loading={isCreating}>Blank journey</Button>
 				</form>
 			</div>
@@ -214,7 +215,7 @@
 					title="No journeys yet"
 					description="Plan your first trip above, or start with a blank journey and add stops yourself."
 				>
-					<form method="POST" action="?/create" use:enhance={trackCreate}>
+					<form method="POST" action="?/create" {@attach fromAction(enhance, () => trackCreate)}>
 						<Button type="submit" icon={IconAdd} loading={isCreating}>Create a journey</Button>
 					</form>
 				</EmptyState>
@@ -252,7 +253,7 @@
 							{#each sortOptions as option (option.value)}
 								<li>
 									<button
-										class:menu-active={sort === option.value}
+										class={{ 'menu-active': sort === option.value }}
 										onclick={() => (sort = option.value)}>{option.label}</button
 									>
 								</li>
@@ -264,8 +265,7 @@
 						{#each viewOptions as option (option.value)}
 							<button
 								type="button"
-								class="btn btn-sm join-item"
-								class:btn-active={view === option.value}
+								class={['btn btn-sm join-item', { 'btn-active': view === option.value }]}
 								aria-pressed={view === option.value}
 								onclick={() => (view = option.value)}>{option.label}</button
 							>
@@ -277,8 +277,7 @@
 					<div class={view === 'grid' ? 'grid gap-3 sm:grid-cols-2' : 'flex flex-col gap-2.5'}>
 						{#each visibleJourneys as journey, i (journey.id)}
 							<div
-								class:animate-fade-in-up={mounted}
-								class:list-deferred={i >= 6}
+								class={[{ 'animate-fade-in-up': mounted, 'list-deferred': i >= 6 }]}
 								style={mounted ? `animation-delay: ${Math.min(i, 8) * 45}ms` : ''}
 							>
 								<JourneyCard {journey} index={i} href={`/journeys/${journey.id}`} />

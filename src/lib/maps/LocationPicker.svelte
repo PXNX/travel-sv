@@ -156,16 +156,14 @@
 		<div role="tablist" class="tabs tabs-border shrink-0 px-3 pt-2">
 			<button
 				role="tab"
-				class="tab"
-				class:tab-active={activeTab === 'search'}
+				class={['tab', { 'tab-active': activeTab === 'search' }]}
 				onclick={() => (activeTab = 'search')}
 			>
 				Search
 			</button>
 			<button
 				role="tab"
-				class="tab"
-				class:tab-active={activeTab === 'map'}
+				class={['tab', { 'tab-active': activeTab === 'map' }]}
 				onclick={() => (activeTab = 'map')}
 			>
 				Map

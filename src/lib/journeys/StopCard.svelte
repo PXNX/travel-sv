@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Stop } from '#lib/types';
 	import { dragHandle as dragHandleAction } from 'svelte-dnd-action';
+	import { fromAction } from 'svelte/attachments';
 	import { Card, ConfirmDialog, IconButton, MetaItem } from '#lib/ui';
 	import IconClock from '~icons/material-symbols/schedule-outline-rounded';
 	import IconPin from '~icons/material-symbols/location-on-outline-rounded';
@@ -96,7 +97,7 @@
 			<div class="flex items-center gap-2">
 				{#if dragHandle && !readonly}
 					<span
-						use:dragHandleAction
+						{@attach fromAction(dragHandleAction)}
 						class="cursor-grab touch-none text-[#172a45]/35 select-none"
 						aria-label="Drag to reorder"
 					>
@@ -111,7 +112,7 @@
 							bind:value={nameInput}
 							onblur={saveName}
 							onkeydown={(e) => e.key === 'Enter' && saveName()}
-							use:focusOnMount
+							{@attach focusOnMount}
 						/>
 					{:else}
 						<p

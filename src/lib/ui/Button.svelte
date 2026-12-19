@@ -80,8 +80,7 @@
 {#if href}
 	<a
 		{href}
-		class={cls}
-		class:btn-disabled={disabled || loading}
+		class={[cls, { 'btn-disabled': disabled || loading }]}
 		aria-disabled={disabled || loading ? 'true' : undefined}
 		{...rest}
 	>
