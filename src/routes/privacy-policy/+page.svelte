@@ -51,9 +51,9 @@
 				clearing site data.
 			</li>
 			<li>
-				<strong>Technical data:</strong> the server logs request metadata (method, path, status, request
-				id and error details) to operate and secure the service. IP addresses are only processed as part
-				of serving requests.
+				<strong>Technical data:</strong> the server logs request metadata (method, path, status, duration,
+				request id, account id and error details) to operate and secure the service. IP addresses are
+				only processed as part of serving requests.
 			</li>
 			<li>
 				<strong>Cookies:</strong> one session cookie keeps you signed in. There are no advertising or

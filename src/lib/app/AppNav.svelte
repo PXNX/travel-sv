@@ -7,17 +7,19 @@
 	import IconCheckCircle from '~icons/material-symbols/check-circle-rounded';
 	import IconNewspaper from '~icons/material-symbols/newspaper-rounded';
 	import IconSettings from '~icons/material-symbols/settings-rounded';
+	import IconAdmin from '~icons/material-symbols/monitoring-rounded';
 	import type { Snippet } from 'svelte';
 
-	let { children }: { children: Snippet } = $props();
+	let { children, isAdmin = false }: { children: Snippet; isAdmin?: boolean } = $props();
 
-	const tabs = [
+	const tabs = $derived([
 		{ href: '/', label: 'Plan', icon: IconTrain },
 		{ href: '/journeys/map', label: 'Routes', icon: IconRoute },
 		{ href: '/journeys/completed', label: 'Done', icon: IconCheckCircle },
 		{ href: '/changelog', label: 'News', icon: IconNewspaper },
-		{ href: '/settings', label: 'Settings', icon: IconSettings }
-	];
+		{ href: '/settings', label: 'Settings', icon: IconSettings },
+		...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: IconAdmin }] : [])
+	]);
 
 	function isActive(href: string, pathname: string): boolean {
 		if (href === '/') {
@@ -45,7 +47,7 @@
 				<IconTrain class="h-6 w-6" />
 			</span>
 			<span class="hidden min-w-0 xl:block">
-				<span class="font-display text-primary block truncate text-lg leading-tight">
+				<span class="font-display text-primary block truncate pb-0.5 text-lg leading-tight">
 					Travel Planner
 				</span>
 				<span class="paper-eyebrow block text-[9px]">Plan · Routes · Done</span>

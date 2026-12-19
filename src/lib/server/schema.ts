@@ -86,3 +86,17 @@ export const segments = pgTable('segments', {
 	driveGeometry: text('drive_geometry'),
 	transitGeometry: text('transit_geometry')
 });
+
+// Telemetry: notable requests, errors and upstream failures, kept for the admin
+// view. Bounded by retention cleanup, not by an external log store.
+export const appEvents = pgTable('app_events', {
+	id: serial('id').primaryKey(),
+	kind: text('kind').notNull(),
+	name: text('name').notNull(),
+	status: integer('status'),
+	durationMs: integer('duration_ms'),
+	path: text('path'),
+	requestId: text('request_id'),
+	meta: text('meta'),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
+});

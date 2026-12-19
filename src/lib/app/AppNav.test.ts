@@ -50,6 +50,15 @@ describe('AppNav', () => {
 		render(AppNav, { children });
 		expect(currentLinks('News').length).toBeGreaterThan(0);
 	});
+
+	it('shows the admin tab only for admins', () => {
+		const { unmount } = render(AppNav, { children });
+		expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+		unmount();
+
+		render(AppNav, { children, isAdmin: true });
+		expect(screen.getAllByRole('link', { name: 'Admin' }).length).toBeGreaterThan(0);
+	});
 });
 
 describe('AppNav without a bottom dock', () => {

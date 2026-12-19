@@ -1,8 +1,9 @@
 <script lang="ts">
 	import AppNav from '#lib/app/AppNav.svelte';
 	import OfflineBanner from '#lib/app/OfflineBanner.svelte';
+	import type { LayoutData } from './$types';
 
-	let { children } = $props();
+	let { children, data }: { children: import('svelte').Snippet; data: LayoutData } = $props();
 </script>
 
 <a
@@ -14,6 +15,6 @@
 
 <OfflineBanner />
 
-<AppNav>
+<AppNav isAdmin={data.user?.isAdmin ?? false}>
 	{@render children()}
 </AppNav>

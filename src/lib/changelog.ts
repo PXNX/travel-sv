@@ -18,6 +18,21 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
 	{
+		date: '2026-12-19',
+		title: 'Faster pages, an admin view and a lighter first visit',
+		added: [
+			'An admin view (for admins only) that shows slow requests, server errors and failing upstream services.'
+		],
+		improved: [
+			'Editing a stop only recalculates the connections that changed, so saves are quicker.',
+			'Journey lists load only what they show instead of every map geometry.',
+			'First visits download less: the app no longer preloads every screen up front.',
+			'The location picker no longer pans the map on every click.',
+			'Opening the map in the editor no longer rebuilds the itinerary when you come back.',
+			'A routing service that hangs no longer stalls a route calculation.'
+		]
+	},
+	{
 		date: '2026-12-13',
 		title: 'Settings, polish and performance',
 		added: [

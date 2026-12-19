@@ -27,6 +27,8 @@ DATABASE_URL=postgresql://...
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:3021/auth/callback/google
+# Optional: comma-separated emails that may open /admin (telemetry view).
+ADMIN_EMAILS=
 ```
 
 The Postgres schema lives in `drizzle/` and can be applied with the scripts in
@@ -109,6 +111,7 @@ output format. [`vercel.json`](./vercel.json) pins the Bun commands:
 
 Set `DATABASE_URL` plus the Google OAuth variables
 (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`) as project
-environment variables. Pushing to the deployed branch triggers the build;
+environment variables. `ADMIN_EMAILS` (comma-separated) is optional and grants
+access to `/admin`. Pushing to the deployed branch triggers the build;
 no manual deployment step is needed. The service worker and web manifest are
 served with `must-revalidate` so PWA updates arrive promptly.

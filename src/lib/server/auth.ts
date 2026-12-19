@@ -9,6 +9,19 @@ import { sha256 } from '@oslojs/crypto/sha2';
 // exports declared variables there, and these are server secrets.
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } = process.env;
 
+// Comma-separated allowlist, read at runtime like the OAuth secrets. Empty means
+// nobody is an admin, which is the safe default.
+const ADMIN_EMAILS = new Set(
+	(process.env.ADMIN_EMAILS ?? '')
+		.split(',')
+		.map((email) => email.trim().toLowerCase())
+		.filter(Boolean)
+);
+
+export function isAdminEmail(email: string): boolean {
+	return ADMIN_EMAILS.has(email.toLowerCase());
+}
+
 // T12 — Arctic Google provider
 export const google = new Google(
 	GOOGLE_CLIENT_ID ?? '',
@@ -78,7 +91,7 @@ export async function validateSessionToken(
 			id: user.id,
 			email: user.email,
 			name: user.displayName,
-			isAdmin: false
+			isAdmin: isAdminEmail(user.email)
 		},
 		session: {
 			id: session.id,
@@ -89,14 +102,4 @@ export async function validateSessionToken(
 
 export async function invalidateSession(sessionId: string): Promise<void> {
 	await db.delete(sessions).where(eq(sessions.id, sessionId));
-}
-
-export function requireAuth(
-	locals: App.Locals,
-	currentPath?: string
-): asserts locals is App.Locals & { user: NonNullable<App.Locals['user']> } {
-	if (!locals.user) {
-		const next = currentPath ? `?next=${encodeURIComponent(currentPath)}` : '';
-		throw new Error(`REDIRECT:/auth/login${next}`);
-	}
 }

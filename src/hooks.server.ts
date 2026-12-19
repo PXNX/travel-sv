@@ -1,7 +1,9 @@
 import { validateSessionToken } from '#lib/server/auth';
+import { logRequest, recordEvent, waitUntilOf, SLOW_REQUEST_MS } from '#lib/server/telemetry';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const start = performance.now();
 	event.locals.requestId =
 		event.request.headers.get('x-request-id')?.slice(0, 128) || crypto.randomUUID();
 	const token = event.cookies.get('session');
@@ -29,7 +31,34 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event);
+	const durationMs = performance.now() - start;
+
 	response.headers.set('x-request-id', event.locals.requestId);
+	response.headers.append('Server-Timing', `app;dur=${durationMs.toFixed(1)}`);
+	logRequest({
+		requestId: event.locals.requestId,
+		method: event.request.method,
+		path: event.url.pathname,
+		status: response.status,
+		durationMs,
+		userId: event.locals.user?.id ?? null
+	});
+
+	// Keep slow and failed requests for the admin view; normal traffic only hits the logs.
+	if (durationMs >= SLOW_REQUEST_MS || response.status >= 500) {
+		recordEvent(
+			{
+				kind: 'request',
+				name: `${event.request.method} ${event.url.pathname}`,
+				status: response.status,
+				durationMs,
+				path: event.url.pathname,
+				requestId: event.locals.requestId
+			},
+			waitUntilOf(event.platform)
+		);
+	}
+
 	return response;
 };
 
@@ -56,6 +85,18 @@ export const handleError: HandleServerError = ({ error, event, kind }) => {
 		cause: err.cause,
 		stack: err.stack
 	});
+
+	recordEvent(
+		{
+			kind: 'error',
+			name: name.slice(0, 80),
+			status,
+			path: event.url.pathname,
+			requestId,
+			meta: { kind, message: String(err.message ?? '').slice(0, 400), code, cause }
+		},
+		waitUntilOf(event.platform)
+	);
 
 	// A short, safe category — never expose raw messages or stack traces to the client.
 	const hint = /ECONNREFUSED|ENOTFOUND|postgres|database/i.test(`${name} ${code} ${cause}`)

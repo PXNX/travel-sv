@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import AppNav from '#lib/app/AppNav.svelte';
 	import {
+		adminData,
 		completedData,
 		editorData,
 		demoUser,
@@ -22,6 +23,7 @@
 	import CompletedPage from '../../routes/(authorized)/journeys/completed/+page.svelte';
 	import MapPage from '../../routes/(authorized)/journeys/map/+page.svelte';
 	import SettingsPage from '../../routes/(authorized)/settings/+page.svelte';
+	import AdminPage from '../../routes/(authorized)/admin/+page.svelte';
 	import SharedPage from '../../routes/(public)/j/[shareToken]/+page.svelte';
 	import LoginPage from '../../routes/(public)/auth/login/+page.svelte';
 	import ChangelogPage from '../../routes/changelog/+page.svelte';
@@ -53,6 +55,7 @@
 		{ id: 'empty', label: 'Empty state' },
 		{ id: 'map', label: 'Routes map' },
 		{ id: 'settings', label: 'Settings' },
+		{ id: 'admin', label: 'Admin' },
 		{ id: 'changelog', label: 'Changelog' },
 		{ id: 'privacy', label: 'Privacy' },
 		{ id: 'login', label: 'Login' },
@@ -74,7 +77,15 @@
 		screen = id;
 	}
 
-	const shellScreens: Screen[] = ['index', 'editor', 'completed', 'empty', 'map', 'settings'];
+	const shellScreens: Screen[] = [
+		'index',
+		'editor',
+		'completed',
+		'empty',
+		'map',
+		'settings',
+		'admin'
+	];
 </script>
 
 <svelte:head><title>UI Preview — travel-sv</title></svelte:head>
@@ -102,7 +113,7 @@
 <div class="min-h-[calc(100dvh-3rem)]">
 	{#key screen}
 		{#if shellScreens.includes(screen)}
-			<AppNav>
+			<AppNav isAdmin={screen === 'admin'}>
 				{#if screen === 'index'}
 					<IndexPage data={indexData as any} />
 				{:else if screen === 'editor'}
@@ -113,6 +124,8 @@
 					<MapPage data={{ journeys: journeyList } as any} />
 				{:else if screen === 'settings'}
 					<SettingsPage data={{ user: demoUser, requestId: 'preview' } as any} />
+				{:else if screen === 'admin'}
+					<AdminPage data={adminData as any} />
 				{:else}
 					<IndexPage data={emptyIndexData as any} />
 				{/if}

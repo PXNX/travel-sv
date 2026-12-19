@@ -242,3 +242,44 @@ export const sharedData = {
 	stops,
 	segments
 };
+
+export const adminData = {
+	windowDays: 7,
+	byDay: [
+		{ day: '2026-12-17', kind: 'upstream', total: 4 },
+		{ day: '2026-12-17', kind: 'request', total: 1 },
+		{ day: '2026-12-18', kind: 'error', total: 2 },
+		{ day: '2026-12-19', kind: 'request', total: 3 },
+		{ day: '2026-12-19', kind: 'upstream', total: 6 }
+	],
+	upstreams: [
+		{ name: 'hafas', calls: 9, failures: 4, avgMs: 2140, maxMs: 14800 },
+		{ name: 'osrm-foot', calls: 6, failures: 1, avgMs: 380, maxMs: 3200 },
+		{ name: 'transitous', calls: 3, failures: 0, avgMs: 900, maxMs: 1200 }
+	],
+	requestPaths: [
+		{ name: 'POST /journeys/1', calls: 2, avgMs: 18200, maxMs: 24000 },
+		{ name: 'GET /journeys/1', calls: 3, avgMs: 4100, maxMs: 5200 }
+	],
+	recentErrors: [
+		{
+			id: 2,
+			name: 'DrizzleQueryError',
+			status: 500,
+			path: '/journeys/7',
+			requestId: '5a17-9c02-8e4b',
+			meta: JSON.stringify({ message: 'Failed query: select "stops" from "journeys"' }),
+			createdAt: '2026-12-19T08:42:00.000Z'
+		},
+		{
+			id: 1,
+			name: 'AbortError',
+			status: 503,
+			path: '/journeys/1',
+			requestId: 'b7e1-3d90-2f6a',
+			meta: JSON.stringify({ message: 'HAFAS upstream timed out' }),
+			createdAt: '2026-12-18T21:05:00.000Z'
+		}
+	],
+	totals: { events: 16, errors: 2, slowRequests: 5, upstreamFailures: 9 }
+};
