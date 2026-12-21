@@ -75,3 +75,9 @@
 - [ ] Darstellung, Build und GitHub-Übertragung prüfen.
 - [x] Local-first-Reisebearbeitung in den Hauptbranch übertragen.
 - [x] Lokales Speichern und Save-Status im Reiseeditor reparieren und prüfen.
+
+## Open (deployment)
+
+- [ ] Apply `drizzle/0005_perf_indexes.sql` to the production database.
+- [ ] Apply `drizzle/0006_app_events.sql` to the production database.
+- [ ] Set `ADMIN_EMAILS` (comma-separated) in the deployment environment so `/admin` is reachable.
