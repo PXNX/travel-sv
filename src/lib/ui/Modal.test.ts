@@ -66,6 +66,18 @@ describe('Modal', () => {
 		expect(onClose).toHaveBeenCalledOnce();
 	});
 
+	it('restores body scroll after closing through the close button', async () => {
+		document.body.style.overflow = 'auto';
+		const { getByRole, container } = render(Modal, { open: true, title: 'Bound', children });
+		await tick();
+		expect(document.body.style.overflow).toBe('hidden');
+
+		await fireEvent.click(getByRole('button', { name: 'Close' }));
+
+		expect(container.querySelector('[role="dialog"]')).toBeNull();
+		expect(document.body.style.overflow).toBe('auto');
+	});
+
 	it('locks body scroll while open and restores it on unmount', async () => {
 		document.body.style.overflow = 'auto';
 		const { unmount } = render(Modal, { open: true, title: 'Pick', children });

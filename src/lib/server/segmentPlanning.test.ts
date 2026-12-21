@@ -51,9 +51,12 @@ describe('planSegmentRecompute', () => {
 	});
 
 	it('recomputes a stored pair without a duration even when unaffected', () => {
+		// [999] is explicit: with the list omitted every pair recomputes anyway,
+		// which would hide whether the null duration alone triggers it.
 		const planned = planSegmentRecompute(
 			[stop(1), stop(2)],
-			[stored(1, 2, { travelDurationMinutes: null })]
+			[stored(1, 2, { travelDurationMinutes: null })],
+			[999]
 		);
 		expect(planned[0].needsCompute).toBe(true);
 	});
