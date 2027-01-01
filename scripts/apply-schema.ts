@@ -1,9 +1,6 @@
-import postgres from 'postgres';
-import * as dotenv from 'dotenv';
+import { SQL } from 'bun';
 
-dotenv.config();
-
-const sql = postgres(process.env.DATABASE_URL!);
+const sql = new SQL(process.env.DATABASE_URL!);
 
 async function run() {
 	console.log('Applying schema...');

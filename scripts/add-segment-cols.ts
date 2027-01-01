@@ -1,7 +1,5 @@
-import postgres from 'postgres';
-import * as dotenv from 'dotenv';
-dotenv.config();
-const sql = postgres(process.env.DATABASE_URL!);
+import { SQL } from 'bun';
+const sql = new SQL(process.env.DATABASE_URL!);
 await sql`ALTER TABLE segments ADD COLUMN IF NOT EXISTS transit_legs text`;
 await sql`ALTER TABLE segments ADD COLUMN IF NOT EXISTS walk_to_station_min double precision`;
 await sql`ALTER TABLE segments ADD COLUMN IF NOT EXISTS walk_from_station_min double precision`;
