@@ -4,3 +4,6 @@
 .env
 bench/results/
 test-results/
+
+# Test coverage
+/coverage
