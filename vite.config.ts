@@ -1,4 +1,5 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapterVercel from '@sveltejs/adapter-vercel';
+import adapterBun from '@sveltejs/adapter-bun';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
@@ -13,7 +14,9 @@ import Icons from 'unplugin-icons/vite';
 export default defineConfig({
 	plugins: [
 		sveltekit({
-			adapter: adapter(),
+			adapter: process.env.VERCEL
+				? adapterVercel({ runtime: 'bun1.x' })
+				: adapterBun({ buildOptions: { compile: { aot: true } } }),
 			preprocess: [vitePreprocess()],
 			compilerOptions: {
 				runes: true
