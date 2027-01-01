@@ -13,13 +13,15 @@
 		"prepare": "bun --smol x svelte-kit sync || echo ''",
 		"check": "bun --smol x svelte-kit sync && bun --smol x svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "bun --smol x svelte-kit sync && bun --smol x svelte-check --tsconfig ./tsconfig.json --watch",
-		"format": "bun --smol fmt --no-script",
+		"format": "bun --smol run fmt",
 		"fmt": "bun --smol fmt --no-script",
 		"lint": "bun --smol lint --no-script",
 		"test": "bun --smol x vitest run",
 		"test:watch": "bun --smol x vitest",
-		"test:e2e": "playwright test",
-		"db:migrate": "tsx scripts/add-segment-cols.ts"
+		"test:e2e": "bun --smol x playwright test",
+		"db:migrate": "bun --smol x tsx scripts/add-segment-cols.ts",
+		"fmt:check": "bun --smol fmt --check --no-script",
+		"lint:fix": "bun --smol lint --fix --no-script"
 	},
 	"devDependencies": {
 		"@boxfish-studio/sveltekit-cookie-manager": "1.0.3",
@@ -56,5 +58,6 @@
 		"unplugin-icons": "^24.0.1",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
-	}
+	},
+	"packageManager": "bun@1.5.0"
 }
